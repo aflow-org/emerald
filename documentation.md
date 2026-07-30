@@ -1,0 +1,313 @@
+# AFLOW-EMERALD — Software Documentation
+
+**ElectroMagnetic modes EngineeRing in Advanced LayereD materials**
+
+Document version: 1.0 —
+Repository: https://github.com/aflow-org/emerald · License: GPL-3.0-or-later
+
+---
+
+## 1. Overview
+
+AFLOW-EMERALD is a Python/MATLAB framework for simulating electromagnetic wave propagation in layered (multilayer) materials and periodically structured metamaterials. The code implements two complementary formalisms:
+
+- **Scattering-Matrix Method (SMM)**, for finite stacks: computes optical spectra (reflectance, transmittance, absorbance) and electromagnetic field distributions.
+- **Plane-Wave Expansion (PWE)**, for infinite periodic media: computes photonic bandstructures (Bloch modes), 
+  including complex-*k* formulations for dispersive and absorbing materials.
+
+Optical simulations are grounded on the electronic/optical properties of the constituent materials, which can come from experimental measurements, literature data, or *ab initio* calculations (e.g. Quantum ESPRESSO output).
+
+The entire Python application logic lives in a single module, `multilayer.py`, which defines the `Multilayer` class together with a set of supporting auxiliary functions (in `functions.py`). Computationally intensive tasks are delegated to a vectorized MATLAB engine, invoked through `matlab.engine`.
+
+### 1.1 Requirements
+
+| Component | Version |
+|---|---|
+| Python | ≥ 3.9 |
+| MATLAB| R2024a |
+| numpy | 2.1 |
+| scipy | 1.14 |
+| matplotlib | 3.9 |
+| PyYAML | 1.1 |
+
+
+No specific installation step is required: it is sufficient that Python and the listed libraries are available in the working environment (usage inside a Jupyter Notebook is recommended).
+
+### 1.2 Package layout
+
+```
+emerald/
+├── __init__.py          # exposes the Multilayer class
+├── multilayer.py         # Multilayer class (main API)
+├── functions.py          # auxiliary functions, YAML/CSV/QE parsing, plotting
+├── bandplot.py, bandplot3.py   # plotting utilities for bandstructures
+├── config.yml / config.default.yml   # runtime configuration (DB, email)
+├── matlab_engine/         # MATLAB routines (RTA, fields, bands, etc.)
+└── <name>.yaml            # user-provided multilayer structure configuration file
+```
+
+---
+
+## 2. Quick start
+
+```python
+from emerald import Multilayer
+
+filepath = "systems.yaml"
+structure = "sys1"
+
+mat = Multilayer(filepath, structure)
+
+result = mat.rta_energy(energy=np.linspace(0.5, 4.5, 400),
+                         params={"eps_in": 1, "eps_out": 1, "plot": "RTA"})
+```
+
+Every simulation requires only three steps: import the class, instantiate it pointing to a YAML file that describes the system geometry, and call one of the calculation functionalities (`rta_energy`, `rta_angles`, `fields`, `bands2Dz`, ...).
+
+---
+
+## 3. YAML configuration file
+
+The YAML file is organized into two main sections: **predefined materials** and **multilayer structures**. A single file can describe multiple systems, each identified by a unique key.
+
+### 3.1 Materials section (`predefined`)
+
+Each material can be defined in three ways:
+
+- **numerical dielectric constant** (real or complex): `Ag: -14.4204+1.064j`
+- **CSV file** with columns `energy, eps` (or `energy, epsx, epsz` for anisotropic materials): `Au: gold.csv` or `SiO2: csv` (shortcut → `SiO2.csv`)
+- **Quantum ESPRESSO output** (`epsilon.x`): `GaAs: qe` (shortcut) or with explicit parameters:
+
+```yaml
+predefined:
+  prepath_csv: dati
+  air:
+    eps: 1
+  Ag:
+    eps: -14.4204+1.064j
+  Au: gold.csv
+  SiO2: csv          # → SiO2.csv
+  GaAs: qe            # → GaAs.dat
+  InAs:
+    prefix: InAs       # optional if it matches the material name
+    folder: InAs-doped
+  Ag1:
+    shelf: main         # refractiveindex.info database
+    book: Ag
+    page: Johnson
+```
+
+Useful keys:
+
+- `prepath` / `prepath_csv` / `prepath_qe`: base path for the data files (backend-specific for CSV or QE).
+- Path resolution conventions: an alphanumeric-initial path is relative to `prepath`; a `./`-prefixed path is resolved relative to the configuration file directory (ignoring `prepath`); a `/`-prefixed path is treated as absolute.
+
+### 3.2 Structures section (multilayer)
+
+Each system is an ordered sequence of layers, indexed by consecutive integers starting from `1`. The file describes **only the unit cell**: the number of periods is a parameter passed to the calculation functions, not to the YAML definition.
+
+**Homogeneous layer** — defined by `eps` (or `epsA`) and `d` (aliases: `thickness`, `spessore`, in nanometers):
+
+```yaml
+sys2:
+  1:
+    eps: 5           # numerical dielectric constant
+    d: 20
+  2:
+    eps: GaAs         # predefined material
+    d: 20
+```
+You can use both `d` and `thickness` interchangeably to specify the thickness of each layer.
+Shorthand form (predefined materials only): `1: air 50` is equivalent to `eps: air, d: 50`.
+
+**Laterally inhomogeneous / grating layer** — defined by `epsA`, `epsB` (optional, default equal to 1) and `fg` (horizontal *filling factor* of material A):
+
+```yaml
+grating:
+  1:
+    d: 10
+    epsA: Ag
+    epsB: air
+    fg: 0.5
+```
+
+**Block inclusion** — the `prepend` and `append` keys allow importing layers from another structure:
+
+- `prepend`: inserts layers *before* the unit cell (e.g. a surface grating).
+- `append`: inserts layers *after* the unit cell.
+
+Each of these keys also accepts a comma-separated list of multiple blocks. Important: imported blocks only contribute their own numbered layers — any nested `prepend`/`append` inside the imported block is **not** propagated.
+
+```yaml
+sys1:
+  prepend: grating
+  1:
+    eps: Au
+    d: 10
+  2:
+    eps: InAs
+    d: 10
+
+sys3:
+  prepend: grating, sys2
+  1:
+    eps: 9
+    d: 12
+```
+
+---
+
+## 4. The `Multilayer` class
+
+```python
+Multilayer(filepath, structure_name=None, parameters=None)
+```
+
+Loads a multilayer structure definition from a YAML file and prepares it for RTA/field/bandstructure calculations.
+
+**Constructor parameters**
+
+| Name | Description | Default |
+|---|---|---|
+| `filepath` | path to the YAML configuration file | — |
+| `structure_name` | key of the structure to load | `None` |
+| `parameters` | dictionary overriding the default parameters (`Lambda`, `periods`, `epssup`, `epssub`, `epsA_coeff`, `halfnpw`) | see below |
+
+Internal defaults: `Lambda=1e-6`, `periods=1`, `epssup=1`, `epssub=1`, `epsA_coeff=1`, `halfnpw=0`. The legacy alias `periodi` → `periods` is supported.
+
+After initialization, the instance exposes, among others, the attributes: `layers_config`, `epsilon_data`, `interior_layers`, `top_layers`, `bottom_layers`, `period_thickness`, `defaults`, `defaults_list`.
+
+### 4.1 Core functionalities
+
+The class exposes four main calculation functionalities (plus several auxiliary and effective-medium-theory methods).
+
+#### `rta_energy(energy=None, energy_index=None, params=None, theta=0, kx=0)`
+
+Computes the **reflectance / transmittance / absorbance (RTA)** optical spectra as a function of energy, at a fixed angle of incidence (or `kx`).
+
+- `energy`: array (or single value) of energies in eV at which the spectrum is computed. If the points do not coincide with those of the dielectric-function dataset, the software performs polynomial interpolation.
+- `theta`: angle of incidence relative to the optical axis *z* (default 0°).
+- `params` (dictionary), relevant keys: `periods`/`periodi` (number of periods, required for a physical calculation), `Lambda` (in-plane cell width, default in nm), `halfnpw` (number of plane-wave half-harmonics), `eps_in`, `eps_out` (dielectric constants of the external media, **required**), `plot` (string combining `'R'`, `'T'`, `'A'`, `'f'` for axis formatting), `xlim`, `fontsize`, `file` (saves the figure), `not_close_plot`, `vertical_lines_off`.
+
+Returns a dictionary: `{'R', 'T', 'Al' (per-layer absorbance), 'A'/'Atot', 's' (signs), 'energy'}`.
+
+#### `rta_angles(angles, energy, params=None)`
+
+Computes the RTA spectra as a function of the **angle of incidence**, at a fixed energy. Requires the same mandatory parameters as `rta_energy` (`periods`, `eps_in`, `eps_out`). Returns `{'R', 'T', 'A', 'Atot', 'angles'}`.
+
+#### `fields(energy, theta=0, nx=80, nz=80, kx=None, params=None, absolute=False, symmetry=True)`
+
+Reconstructs the **electromagnetic field profiles** (Hy, Ex, Ez, Poynting vector Sz) in real space along the stack, at a fixed energy and angle (or `kx`).
+
+- `nx`, `nz`: spatial grid resolution (in-plane / along z).
+- `kx`: if not specified, it is derived from `energy`, `theta` and `eps_in`.
+- `symmetry`: if `True`, averages the result with the one computed at `-kx` (useful for normal/symmetric incidence).
+- `params` further includes `extL_dist` / `extL_coeff` (extension of the calculation domain in the external media), `kb`/`kb_plot` (Bloch wavevector estimation via sinusoidal fit), `plot` (field key to plot, e.g. `'Hy'`, `'Ex'`), `xp` (x-index of the 1D cross-section to plot).
+
+Returns a dictionary with `x`, `z`, `Hy`, `Ex`, `Ez`, `Sz`, `layers` (thicknesses/types/eps of each reconstructed layer), and optionally `kb`.
+
+#### `bands2D(energy, kx, params=None, only_save=False, file=None)`
+
+Computes the **2D photonic bandstructure** (complex-*k* formulation) for a bilayer period, returning `atl` (N×M matrix of Bloch wavevector z-components), `field` (N×M×K eigenvector tensor used to reconstruct the fields), and `G` (K×1 array).
+
+Related methods:
+
+- `bands1D(P, Q, path, eps1, eps2)`: 1D bandstructure along a path in *k*-space.
+- `bands2D_prepare(energy, kx, params=None, file=None)`: saves the inputs for a 2D bandstructure calculation to a `.mat` file, without running it (useful for deferred/remote jobs).
+- `bands2D_remote(energy, kx, params=None)`: submits the calculation as a batch job (SLURM, via `sbatch`) on a remote host over SSH, optionally logging the job to a database (if `USE_DATABASE=True` in `config.yml`).
+
+
+### 4.3 Auxiliary methods
+
+| Method | Description |
+|---|---|
+| `delete_im()` | discards, in place, the imaginary part of ε for every material (useful for comparisons) |
+| `get_thicknesses()` | array of the interior layer thicknesses |
+| `epsilon(energy)` | matrix `[energy, eps_layer1, eps_layer2, ...]` for a range of energies |
+| `get_epsilon(energy)` | ε value of each interior layer at a given energy |
+| `update_thickness(d)` | sets a uniform thickness `d` for all interior layers and updates the period thickness |
+
+---
+
+## 5. Simulation parameters (`params`)
+
+Summary table of the calculation parameters shared by the core functionalities (✔ = applicable):
+
+| Parameter | Description | RTA | EM fields | Bands | Mandatory | Default |
+|---|---|:---:|:---:|:---:|:---:|---------|
+| `periods` | number of periods | ✔ | ✔ | ✔ | Yes | 1       |
+| `energy` | energy range | ✔ | ✔ | ✔ | Yes | —       |
+| `Lambda` | in-plane cell width | ✔ | ✔ | ✔ | No | 100 nm  |
+| `halfnpw` | (half) number of plane waves | ✔ | ✔ | ✔ | No | 0       |
+| `eps_in` | dielectric constant of the input medium | ✔ | ✔ | | Yes | —       |
+| `eps_out` | dielectric constant of the output medium | ✔ | ✔ | | Yes | —       |
+| `extL_dist` | external spatial extension for field calculation | | ✔ | | Yes | —       |
+| `plot` | plot format | ✔ | ✔ | ✔ | No | no plot |
+| `file` | picture saving path | ✔ | ✔ | ✔ | No | —       |
+| `kx` | in-plane wavevector array | | | ✔ | Yes | —       |
+| `lines` | resonance lines on the 2D map | | | ✔ | No | `True`  |
+| `resonance` | resonances to plot | | | ✔ | No | all     |
+
+---
+
+## 6. Usage examples
+
+### 6.1 RTA spectrum vs. energy (photonic crystal / hyperbolic metamaterial)
+
+```python
+from emerald import Multilayer
+import numpy as np
+
+mat = Multilayer("systems.yaml", "sys2")
+res = mat.rta_energy(
+    energy=np.linspace(0.0, 4.5, 500),
+    params={"periods": 5, "eps_in": 1, "eps_out": 1, "plot": "RTA"}
+)
+# res['R'], res['T'], res['A'], res['energy']
+```
+
+### 6.2 Angle-resolved spectrum (surface plasmon excitation)
+
+```python
+res = mat.rta_angles(
+    angles=np.linspace(0, 90, 200),
+    energy=2.5,
+    params={"periods": 1, "eps_in": 1.47**2, "eps_out": 1, "plot": "R"}
+)
+```
+
+### 6.3 Electromagnetic field profiles
+
+```python
+fields = mat.fields(
+    energy=2.23, theta=0, nx=200, nz=400,
+    params={"periods": 6, "eps_in": 1, "eps_out": 1,
+            "extL_coeff": 0.3, "plot": "Hy"}
+)
+```
+
+### 6.4 Photonic bandstructure (infinite medium)
+
+```python
+atl, field, G = mat.bands2D(
+    energy=np.linspace(0.1, 4.0, 400),
+    kx=np.linspace(0, 1.0, 100),
+    params={"Lambda": 100e-9, "f": 0.5}
+)
+```
+
+---
+
+## 7. Developer notes
+
+- All Python functionalities delegate the heavy numerical calculations to vectorized MATLAB routines (`matlab_engine/*.m`), invoked via `matlab.engine.start_matlab()`; the MATLAB engine is started once, when the `functions.py` module is imported.
+- The database connection that can be configured in configuration file (`psycopg2`, enabled via `use_database: true` in 
+  `config.yml`) is 
+  only used for tracking remote bandstructure jobs (`bands2D_remote`) and is not required for standard usage of the package.
+
+---
+
+## 8. Reference
+
+> S. Campanaro, L. Bursi, N. Anderson, S. Curtarolo, A. Calzolari,
+> *AFLOW-EMERALD: ElectroMagnetic modes EngineeRing in Advanced LayereD materials*, 2026, preprint.

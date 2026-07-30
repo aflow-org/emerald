@@ -1,0 +1,36 @@
+predefined:
+  prepath: data   # folder (relative to this yaml file) that contains epsilon data
+  air: 1          # dielectric constant, given directly as a number
+  quartz: 4.5     # Direct definition like above
+  TiO2: TiO2.csv  # loads data/TiO2.csv
+  gold: csv       # loads data/gold.csv (shortcut when material name matches csv file name)
+  GaP: qe         # loads data/epsr_GaP.dat + data/epsi_GaP.dat (Quantum Espresso epsilon.x output)
+
+  Ag1:            # fetched from the refractiveindex.info database
+    shelf: main
+    book: Ag
+    page: Ciesielski
+
+# Beginning of the structure definition section
+grating:          # a metal/dielectric grating: 50% air, 50% gold, 10 nm thick
+  1:
+    epsA: air
+    epsB: gold
+    fg: 0.5
+    thickness: 10
+
+sys1:             # grating-coupled multilayer unit cell used throughout the tutorial notebook
+  prepend: grating # put the grating on top of the periodic stack below
+  1:
+    eps: Ag1
+    d: 50   # you can also use d instead of thickness, both are equivalent
+  2:
+    eps: air
+    d: 100
+
+sys2:
+# If you have an homogeneous layer with a predefined material
+#  you can specify it directly as "material thickness" without the need  for a dictionary.
+  1: TiO2 50
+  2: quartz 50
+

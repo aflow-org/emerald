@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emerald"
+version = "0.1.0"
+description = "ElectroMagnetic modes EngineeRing in Advanced LayereD materials"
+readme = "README.md"
+requires-python = ">=3.9"
+
+authors = [
+    { name = "Stefano Campanaro", email = "stefano98.campanaro@gmail.com" }
+]
+
+license = { text = "GPL-3.0-or-later" }
+
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+# Note: the MATLAB Engine for Python (matlab.engine) is NOT listed here because it
+# is not distributed on PyPI. It must be installed separately from the local MATLAB
+# installation, by running `python setup.py install` inside
+# <matlabroot>/extern/engines/python. See the README for details.
+dependencies = [
+    "numpy>=2.1",
+    "scipy>=1.14",
+    "matplotlib>=3.9",
+    "pandas",
+    "PyYAML",
+    "mplcursors",
+    "psycopg2-binary",
+    "refractiveindex",
+]
+
+[project.urls]
+Homepage = "https://github.com/aflow-org/emerald"
+Repository = "https://github.com/aflow-org/emerald"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["emerald*"]
+
+[tool.setuptools.package-data]
+emerald = [
+    "*.yml",
+    "matlab_engine/*.m"
+]
