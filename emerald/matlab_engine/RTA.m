@@ -24,17 +24,16 @@ T = zeros(points, 1);
 A = zeros(points, max(N, 1));
 signs = zeros(1, points);
 
+% Tiny artificial loss used only to regularize the matrix inversions in
+% SMatrix/boundarySMatrix near Rayleigh/Wood anomalies
+eps_reg = 1e-3;
+
 for j = 1:points
     [epsxA, ~, epsxB, ~] = lookup_epsilon(materials, epsA_keys, epsB_keys, j);
     % The mode solver (layerMatrix.m, via its Lambda=sqrt(...) branch choice)
-    % implicitly assumes the opposite sign convention for absorption than the
-    % materials data (Im(eps)>0 = lossy, standard exp(-i*omega*t)/refractiveindex.info
-    % convention). Left uncorrected, any absorptive material (metals, etc.)
-    % gets R+T>1 (negative absorption) instead of R+T<1. Conjugating here
-    % matches the solver's convention; verified against the analytic
-    % Fresnel/Airy result for a lossy homogeneous slab.
-    epsxA = conj(epsxA);
-    epsxB = conj(epsxB);
+    % implicitly assumes the opposite sign convention for absorption
+    epsxA = conj(epsxA) - 1i*eps_reg;
+    epsxB = conj(epsxB) - 1i*eps_reg;
     [~, ~, ~, epszB_int] = lookup_epsilon(materials, epsAint_keys, epsBint_keys, j);
     signs(j) = (prod(real(epszB_int)) > 0)*2 - 1;
 
@@ -49,20 +48,14 @@ for j = 1:points
     k0j = k0(j);
     kxj = kpar(j);
     if kxj == 0
-        % Avoid exact normal incidence: at kx=0 the +/-order pairs share
-        % identical |Kx|, so P*Q in layerMatrix.m has repeated eigenvalues
-        % and eig() returns an ill-conditioned (sometimes singular)
-        % eigenvector basis, which blows up R especially as halfnpw grows.
         % A negligible offset lifts the degeneracy without affecting physics.
         kxj = 1e-9 * k0j;
     end
 
     [Stot, comp] = SMatrix(data, Lambda, Lz, halfnpw, k0j, kxj);
-
-
     Kxn0 = comp.Kx / k0j;
-    STrB = boundarySMatrix(eps_in, Kxn0, 'T');
-    SRfB = boundarySMatrix(eps_out, Kxn0, 'R');
+    STrB = boundarySMatrix(eps_in - 1i*eps_reg, Kxn0, 'T');
+    SRfB = boundarySMatrix(eps_out - 1i*eps_reg, Kxn0, 'R');
     STr = joinMatrix4(STrB);
     SRf = joinMatrix4(SRfB);
     Wr = SRfB.W;

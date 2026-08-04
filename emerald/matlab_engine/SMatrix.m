@@ -50,6 +50,7 @@ for i=1:layers
     if fg < 1
         % Compute Fourier transform if the layer is not homogenous
         epsTrasf_1D=fourier1D_multi(el.epsA,el.epsB,el.fg,1,Lx,2*halfnpw,fourier_steps);
+       % epsTrasf_1D = correction(epsTrasf_1D1);
         L = length(epsTrasf_1D);
         Lc = (L-1)/2+1;
         epsTrasf = zeros(L,L,steps);

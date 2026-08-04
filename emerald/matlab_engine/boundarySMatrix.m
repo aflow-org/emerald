@@ -13,15 +13,16 @@ function S = boundarySMatrix(epsilon,Kxn,mode)
     A = W0\W+V0\V;
     B = W0\W-V0\V;
     S.W = W;
+    I = eye(size(A));
     if mode == 'R'
         S.S11 = -A\B;
-        S.S12 = 2*inv(A);
+        S.S12 = 2*I/A;
         S.S21 = (A-B/A*B)/2;
         S.S22 = B/A;
     end
     if mode == 'T'
         S.S22 = -A\B;
-        S.S21 = 2*inv(A);
+        S.S21 = 2*I/A;
         S.S12 = (A-B/A*B)/2;
         S.S11 = B/A;
     end
