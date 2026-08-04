@@ -23,7 +23,7 @@ fourier_steps = 400;
 steps = length(k0); % energy steps
 mu = 1; % We assume not-magnetic materials
 % energy_steps = max(size(data.epsA));
-[Cp, Cq, ~,~, G, Wg, Vg] = precompute_indices(halfnpw,0, Lx, Lz);
+[Cp, Cq, ~,~, G, Wg, Vg] = precompute_indices(halfnpw,0, Lx, Lz, kx);
 % Tx = 2*[1; 0]*pi/Lx;
 % Tz = 2*[0; 1]*pi/Lz;
 % [Mp, Mq] = meshgrid(-P:P, -Q:Q);
@@ -53,7 +53,7 @@ for i=1:layers
         L = length(epsTrasf_1D);
         Lc = (L-1)/2+1;
         epsTrasf = zeros(L,L,steps);
-        epsTrasf(Lc,:,:) = epsTrasf_1D.';
+        epsTrasf(:,Lc,:) = epsTrasf_1D.';
         epsconv = get_epsconv(epsTrasf, Cp, Cq);
     else 
         % Define directly convolution epsilon matrix if layer is homogenous

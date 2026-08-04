@@ -1,6 +1,7 @@
-function [R, T, A, signs] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
+function [R, T, A, signs, SGlobal] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
     energy, kpar, eps_in, eps_out, halfnpw)
 
+save('~/sim/emerald/dati/01.mat')
 nm = 1e-9;
 conversion_factor = 5067730.716; 
 layers = [top_layers repmat(interior_layers, 1, periods) bottom_layers];
@@ -25,6 +26,15 @@ signs = zeros(1, points);
 
 for j = 1:points
     [epsxA, ~, epsxB, ~] = lookup_epsilon(materials, epsA_keys, epsB_keys, j);
+    % The mode solver (layerMatrix.m, via its Lambda=sqrt(...) branch choice)
+    % implicitly assumes the opposite sign convention for absorption than the
+    % materials data (Im(eps)>0 = lossy, standard exp(-i*omega*t)/refractiveindex.info
+    % convention). Left uncorrected, any absorptive material (metals, etc.)
+    % gets R+T>1 (negative absorption) instead of R+T<1. Conjugating here
+    % matches the solver's convention; verified against the analytic
+    % Fresnel/Airy result for a lossy homogeneous slab.
+    epsxA = conj(epsxA);
+    epsxB = conj(epsxB);
     [~, ~, ~, epszB_int] = lookup_epsilon(materials, epsAint_keys, epsBint_keys, j);
     signs(j) = (prod(real(epszB_int)) > 0)*2 - 1;
 
@@ -38,11 +48,21 @@ for j = 1:points
 
     k0j = k0(j);
     kxj = kpar(j);
+    if kxj == 0
+        % Avoid exact normal incidence: at kx=0 the +/-order pairs share
+        % identical |Kx|, so P*Q in layerMatrix.m has repeated eigenvalues
+        % and eig() returns an ill-conditioned (sometimes singular)
+        % eigenvector basis, which blows up R especially as halfnpw grows.
+        % A negligible offset lifts the degeneracy without affecting physics.
+        kxj = 1e-9 * k0j;
+    end
 
     [Stot, comp] = SMatrix(data, Lambda, Lz, halfnpw, k0j, kxj);
 
-    STrB = boundarySMatrix(eps_in, comp.Kx, 'T');
-    SRfB = boundarySMatrix(eps_out, comp.Kx, 'R');
+
+    Kxn0 = comp.Kx / k0j;
+    STrB = boundarySMatrix(eps_in, Kxn0, 'T');
+    SRfB = boundarySMatrix(eps_out, Kxn0, 'R');
     STr = joinMatrix4(STrB);
     SRf = joinMatrix4(SRfB);
     Wr = SRfB.W;
@@ -71,7 +91,7 @@ for j = 1:points
     ty = tt(nt/2+1:end);
 
     % comp.Kx == diag(kx - Gx).
-    Kxn = comp.Kx / k0j;
+    Kxn = Kxn0;
     Kzr = -sqrt(eps_out*I - Kxn.^2).';
     Kzt = sqrt(eps_in*I - Kxn.^2);
     rz = -Kzr\(Kxn*rx);

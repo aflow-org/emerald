@@ -3,7 +3,7 @@ predefined:
   air: 1          # dielectric constant, given directly as a number
   quartz: 4.5     # Direct definition like above
   TiO2: TiO2.csv  # loads data/TiO2.csv
-  gold: csv       # loads data/gold.csv (shortcut when material name matches csv file name)
+  gold: -8      # loads data/gold.csv (shortcut when material name matches csv file name)
   GaP: qe         # loads data/epsr_GaP.dat + data/epsi_GaP.dat (Quantum Espresso epsilon.x output)
 
   Ag1:            # fetched from the refractiveindex.info database
@@ -19,14 +19,20 @@ grating:          # a metal/dielectric grating: 50% air, 50% gold, 10 nm thick
     fg: 0.5
     thickness: 10
 
-sys1:             # grating-coupled multilayer unit cell used throughout the tutorial notebook
-  prepend: grating # put the grating on top of the periodic stack below
+grating2:          # a metal/dielectric grating: 50% air, 50% gold, 10 nm thick
   1:
-    eps: Ag1
+    epsA: 1
+    epsB: gold
+    fg: 0.5
+    thickness: 10
+
+sys1:             # grating-coupled multilayer unit cell used throughout the tutorial notebook
+  1:
+    eps: 12
     d: 50   # you can also use d instead of thickness, both are equivalent
   2:
-    eps: air
-    d: 100
+    eps: 8
+    d: 50
 
 sys2:
 # If you have an homogeneous layer with a predefined material
@@ -34,3 +40,19 @@ sys2:
   1: TiO2 50
   2: quartz 50
 
+sys3:
+  1:
+    eps: 1
+    d: 20
+  2:
+    eps: 1
+    d: 20
+
+sys4:             # grating-coupled multilayer unit cell used throughout the tutorial notebook
+  prepend: grating2 # put the grating on top of the periodic stack below
+  1:
+    eps: Ag1
+    d: 50   # you can also use d instead of thickness, both are equivalent
+  2:
+    eps: 8
+    d: 50
