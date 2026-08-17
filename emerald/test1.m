@@ -1,12 +1,15 @@
 %clear
 clc
 load(('~/sim/emerald/dati/01.mat'));
-halfnpw =2;
-periods =1;
+halfnpw =4;
+periods =4;
+energy=1.045113;
 [R, T, A, signs, SG] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
     energy, kpar, eps_in, eps_out, halfnpw);
 disp(R)
 %sg0=SG
+%%
+a
 %%
 N = 2;
 mu = 1;
