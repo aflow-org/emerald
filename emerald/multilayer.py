@@ -13,6 +13,7 @@
 
 from .functions import *
 import tempfile
+import warnings
 
 
 class Multilayer:
@@ -196,12 +197,19 @@ class Multilayer:
         """Compute reflectance/transmittance/absorbance vs energy at fixed angle (or kx).
         If emt=True, the interior stack is replaced by its single EMT-homogenized layer
         (see emt_epsilon); top/bottom layers and eps_in/eps_out are unaffected.
+
+        params['polarization'] (alias 'polarizzazione') selects the incident polarization,
+        forwarded as-is to RTA.m: 'TM'/'p' (default), 'TE'/'s', 'unpolarized' (incoherent
+        50/50 TM+TE average, as for an unpolarized experimental source), a numeric angle in
+        degrees for linear polarization at that angle from the TM axis (e.g. matching a
+        polarizer setting), or a 2-element [px, py] Jones vector.
         """
         if params is None:
             params = {}
 
         self.periods = get_alias(params, 'periods', 'periodi', default=1)
         params.setdefault('halfnpw', 0)
+        polarization = to_matlab_polarization(get_alias(params, 'polarization', 'polarizzazione', default='TM'))
         Lambda = float(params.get('Lambda', self.Lambda))
         if energy_index is not None:
             energy = self.energies[:, energy_index]
@@ -227,7 +235,8 @@ class Multilayer:
         # Call the MATLAB engine to compute RTA for the given energy grid
         [R, T, A2, signs] = eng.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy, kpar,
-                                       eps_in, float(params['eps_out']), float(params['halfnpw']), nargout=4)
+                                       eps_in, float(params['eps_out']), float(params['halfnpw']),
+                                       polarization, nargout=4)
 
         AA = np.array(A2)
         Atot = np.sum(AA, axis=1)
@@ -264,14 +273,124 @@ class Multilayer:
 
         return result
 
+    def ellipsometry(self, energy=None, energy_index=None, params=None, theta=0, kx=0):
+        """Compute the ellipsometric angles (Psi, Delta), the complex reflectance
+        ratio rho=rp/rs, and the pseudo-dielectric function  a spectroscopic
+        ellipsometer would measure on this stack vs. energy, at fixed angle of
+        incidence (or kx) -- for direct comparison against experimental
+        ellipsometry data (e.g. to validate/fit a material's dielectric function).
+        Only valid for a homogeneous (non-grating) stack: every layer
+
+        Returns a dict: 'Psi_deg', 'Delta_deg', 'rho' (complex), 'eps1', 'eps2'
+        (real/imag parts of the pseudo-dielectric function), 'eps_pseudo'
+        (complex), 'theta0_deg', 'energy'.
+        """
+        if params is None:
+            params = {}
+
+        self.periods = get_alias(params, 'periods', 'periodi', default=1)
+        params.setdefault('halfnpw', 0)
+        Lambda = float(params.get('Lambda', self.Lambda))
+        if energy_index is not None:
+            energy = self.energies[:, energy_index]
+        elif energy is None:
+            raise Exception("You must specify the energy range or its index")
+        energy = np.array(energy).astype(float)
+        eps_in = float(params['eps_in'])
+        eps_out = float(params['eps_out'])
+
+        # Non-grating guard: done here in Python, since the layer definitions
+        # (with their 'fg' filling factor) already live on this side.
+        all_layers = self.top_layers + self.interior_layers + self.bottom_layers
+        grating_layers = [i for i, l in enumerate(all_layers) if l.get('fg', 1) != 1]
+        if grating_layers:
+            raise ValueError(
+                "ellipsometry() only supports laterally homogeneous (non-grating) stacks"
+            )
+
+        k0 = energy * conversion_factor
+        kpar = k0 * np.sqrt(eps_in) * np.sin(theta * deg) if kx == 0 else np.full(len(energy), float(kx))
+
+        materials_data = prepare_epsilon(self.layers_config['materials'], energy)
+        interior_layers = self.interior_layers
+
+        [rp0, rs0, Kxn0] = eng.SpecularAmplitudes(
+            Lambda, float(self.periods), materials_data, self.top_layers,
+            interior_layers, self.bottom_layers, energy, kpar,
+            eps_in, eps_out, float(params['halfnpw']), nargout=3)
+
+        rp0 = np.array(rp0).flatten().astype(complex)
+        rs0 = np.array(rs0).flatten().astype(complex)
+        Kxn0 = np.array(Kxn0).flatten().astype(complex)
+
+        # --- Ellipsometry post-processing (pure Python, no MATLAB involved) ---
+        rp = -rp0
+        rs = rs0
+        rho = rp / rs
+        Psi = np.arctan(np.abs(rho))
+        Delta = np.angle(rho)
+
+        # Two-phase (ambient/substrate) pseudo-dielectric-function inversion:
+        #   <eps> = eps_amb * sin(theta0)^2 * (1 + tan(theta0)^2*((1-rho)/(1+rho))^2)
+        # Ambient = eps_out (see angle-convention caveat above); theta0 is
+        # derived from kx/k0 (Kxn0) and eps_out directly, not from the nominal
+        # `theta` argument.
+        eps_amb = eps_out
+        theta0 = np.arcsin(Kxn0 / np.sqrt(eps_amb))
+        if np.any(np.abs(theta0.real) < np.deg2rad(5)):
+            warnings.warn(
+                "ellipsometry(): some angle(s) are within 5 deg of normal incidence, where "
+            )
+        w = (1 - rho) / (1 + rho)
+        eps_pseudo = eps_amb * np.sin(theta0)**2 * (1 + np.tan(theta0)**2 * w**2)
+
+        result = {
+            'Psi_deg': np.degrees(Psi),
+            'Delta_deg': np.degrees(Delta),
+            'rho': rho,
+            'eps1': eps_pseudo.real,
+            'eps2': eps_pseudo.imag,
+            'eps_pseudo': eps_pseudo,
+            'theta0_deg': np.degrees(theta0.real),
+            'energy': energy,
+        }
+        plot_kind = get_alias(params, 'plot', 'grafico', default='')
+        if plot_kind:
+            fig, ax = plt.subplots()
+            if 'Psi' in plot_kind:
+                plt.plot(energy, result['Psi_deg'], label=r'$\Psi$')
+            if 'Delta' in plot_kind:
+                plt.plot(energy, result['Delta_deg'], label=r'$\Delta$')
+            if 'eps1' in plot_kind:
+                plt.plot(energy, result['eps1'], label=r'$\langle\varepsilon_1\rangle$')
+            if 'eps2' in plot_kind:
+                plt.plot(energy, result['eps2'], label=r'$\langle\varepsilon_2\rangle$')
+            plt.legend()
+            default_xlim = [min(energy), max(energy)]
+            xlims = params.get('xlim', default_xlim)
+            plt.xlim(xlims)
+            plt.xlabel("Energy (eV)")
+            if font := params.get('fontsize'):
+                plt.rcParams.update({'font.size': font})
+            if file := params.get('file'):
+                plt.savefig(file)
+            if params.get('not_close_plot') is None:
+                plt.show()
+
+        return result
+
     def rta_angles(self, angles, energy, params=None, emt=False):
         """Compute reflectance/transmittance/absorbance vs. incidence angle, at fixed energy.
         If emt=True, the interior stack is replaced by its single EMT-homogenized layer
+
+        params['polarization'] (alias 'polarizzazione') selects the incident polarization;
+        see rta_energy() for accepted values.
         """
         if params is None:
             params = {}
         Lambda = float(params.get('Lambda', self.Lambda))
         self.periods = get_alias(params, 'periods', 'periodi', default=1)
+        polarization = to_matlab_polarization(get_alias(params, 'polarization', 'polarizzazione', default='TM'))
         energy = float(energy)
         angles = np.array(angles).astype(float)
         eps_in = float(params['eps_in'])
@@ -291,7 +410,8 @@ class Multilayer:
         # Run the calculation
         [R, T, AA, signs] = eng.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy_array, kpar,
-                                       eps_in, float(params['eps_out']), float(params.get('halfnpw', 0)), nargout=4)
+                                       eps_in, float(params['eps_out']), float(params.get('halfnpw', 0)),
+                                       polarization, nargout=4)
 
         A = np.array(AA)
         Atot = np.sum(A, axis=1)
