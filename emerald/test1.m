@@ -25,3 +25,9 @@ W
 [Cp, Cq, ~,~, G, Wg, Vg] = precompute_indices(3,0, 1e-7, 1e-7, 0);
 G
 %%
+clear
+load('~/sim/emerald/dati/01.mat')
+
+[R, T, A, signs, SGlobal] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
+    energy, kpar, eps_in, eps_out, halfnpw);
+

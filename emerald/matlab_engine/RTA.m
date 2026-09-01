@@ -1,7 +1,21 @@
 function [R, T, A, signs, SGlobal] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
-    energy, kpar, eps_in, eps_out, halfnpw)
+    energy, kpar, eps_in, eps_out, halfnpw, pol)
 
-save('~/sim/emerald/dati/01.mat')
+% pol selects the incident polarization state
+% Accepted forms,
+%   'TM' or 'p'            - TM/p polarization (px=1, py=0). Default.
+%   'TE' or 's'             - TE/s polarization (px=0, py=1).
+%   'unpolarized'/'avg'    - incoherent 50/50 average of TM and TE
+%   numeric angle (degrees) - coherent linear polarization at that angle
+%                             from the TM axis (0=TM, 90=TE), e.g. as set
+%                             by a polarizer in an experiment.
+%   2-element [px py]       - arbitrary (possibly complex) Jones vector,
+%                             auto-normalized to unit total power.
+if nargin < 12 || isempty(pol)
+    pol = 'TM';
+end
+
+% save('~/sim/emerald/dati/01.mat')
 nm = 1e-9;
 conversion_factor = 5067730.716; 
 layers = [top_layers repmat(interior_layers, 1, periods) bottom_layers];
@@ -64,41 +78,91 @@ for j = 1:points
     SGlobal = star2(star2(SRf, Stot), STr);
     SG = splitMatrix4(SGlobal);
 
-    % TM polarization (px=1, py=0)
-    px = 1; py = 0;
     Nh = 2*halfnpw + 1;
     delta = zeros(Nh, 1);
     delta(halfnpw+1) = 1;
-    source = [px*delta; py*delta];
-    Cin = Wr \ source;
-
-    rt = Wr * SG.S11 * Cin;
-    tt = Wt * SG.S21 * Cin;
 
     nt = size(SG.S11, 1);
     I = eye(nt/2);
-
-    rx = rt(1:nt/2);
-    ry = rt(nt/2+1:end);
-    tx = tt(1:nt/2);
-    ty = tt(nt/2+1:end);
 
     % comp.Kx == diag(kx - Gx).
     Kxn = Kxn0;
     Kzr = -sqrt(eps_out*I - Kxn.^2).';
     Kzt = sqrt(eps_in*I - Kxn.^2);
-    rz = -Kzr\(Kxn*rx);
-    tz = -Kzt\(Kxn*tx);
 
-    rq = abs(rx).^2 + abs(ry).^2 + abs(rz).^2;
-    tq = abs(tx).^2 + abs(ty).^2 + abs(tz).^2;
-    RRj = real(-Kzr) * rq;
-    TTj = real(Kzt) * tq;
+    % Solve once per polarization state requested
+    [pol_list, weights] = resolve_polarization(pol);
+    Rj = 0;
+    Tj = 0;
+    for s = 1:numel(pol_list)
+        px = pol_list{s}(1);
+        py = pol_list{s}(2);
+        source = [px*delta; py*delta];
+        Cin = Wr \ source;
 
-    R(j) = sum(RRj);
-    T(j) = sum(TTj);
+        rt = Wr * SG.S11 * Cin;
+        tt = Wt * SG.S21 * Cin;
+
+        rx = rt(1:nt/2);
+        ry = rt(nt/2+1:end);
+        tx = tt(1:nt/2);
+        ty = tt(nt/2+1:end);
+
+        rz = -Kzr\(Kxn*rx);
+        tz = -Kzt\(Kxn*tx);
+
+        rq = abs(rx).^2 + abs(ry).^2 + abs(rz).^2;
+        tq = abs(tx).^2 + abs(ty).^2 + abs(tz).^2;
+
+        Rj = Rj + weights(s) * sum(real(-Kzr) * rq);
+        Tj = Tj + weights(s) * sum(real(Kzt) * tq);
+    end
+
+    R(j) = Rj;
+    T(j) = Tj;
     if N > 0
         A(j, end) = 1 - R(j) - T(j);
     end
+end
+end
+
+function [pol_list, weights] = resolve_polarization(pol)
+if ischar(pol) || isstring(pol)
+    key = lower(string(pol));
+    switch key
+        case {"tm", "p"}
+            pol_list = {[1 0]};
+            weights = 1;
+        case {"te", "s"}
+            pol_list = {[0 1]};
+            weights = 1;
+        case {"unpolarized", "unpol", "avg", "average"}
+            % Incoherent 50/50 mix: no coherent cross term between TM and
+            % TE, so this is a plain power average of two independent
+            % solves (physically correct for an unpolarized source).
+            pol_list = {[1 0], [0 1]};
+            weights = [0.5 0.5];
+        otherwise
+            error('RTA:UnknownPolarization', ...
+                ['Unrecognized polarization "%s". Use ''TM'', ''TE'', ' ...
+                 '''unpolarized'', a numeric angle in degrees, or a ' ...
+                 '2-element [px py] vector.'], pol);
+    end
+elseif isnumeric(pol) && isscalar(pol)
+    % Coherent linear polarization at the given angle (degrees) from the
+    % TM axis, e.g. matching a polarizer angle used in an experiment.
+    theta = pol;
+    pol_list = {[cosd(theta) sind(theta)]};
+    weights = 1;
+elseif isnumeric(pol) && numel(pol) == 2
+    v = reshape(pol, 1, 2);
+    nrm = sqrt(sum(abs(v).^2));
+    if nrm == 0
+        error('RTA:UnknownPolarization', 'Polarization vector [px py] cannot be zero.');
+    end
+    pol_list = {v / nrm};
+    weights = 1;
+else
+    error('RTA:UnknownPolarization', 'Unsupported polarization specification.');
 end
 end

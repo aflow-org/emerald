@@ -92,6 +92,16 @@ def get_alias(d, *keys, default=None):
     return default
 
 
+def to_matlab_polarization(polarization):
+    if isinstance(polarization, (list, tuple, np.ndarray)):
+        values = [complex(v) for v in polarization]
+        is_complex = any(v.imag != 0 for v in values)
+        if is_complex:
+            return matlab.double(values, is_complex=True)
+        return matlab.double([v.real for v in values])
+    return polarization
+
+
 def generate_points(vertices, points_per_segment):
     """
     Generate equally spaced points along consecutive line segments.
