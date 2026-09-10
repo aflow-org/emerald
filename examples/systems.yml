@@ -69,3 +69,7 @@ sys7:
   prepend: grating3
   1: SiO2 23
   2: Ag1 1000
+
+sys8:
+  1: SiO2 50
+  2: TiO2 50
