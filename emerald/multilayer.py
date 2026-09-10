@@ -414,7 +414,11 @@ class Multilayer:
                                        polarization, nargout=4)
 
         A = np.array(AA)
-        Atot = np.sum(A, axis=1)
+        try:
+            Atot = np.sum(A, axis=1)
+        except:
+            Atot = np.sum(A)
+
         result = {'R': np.array(R), 'T': np.array(T), 'A': A, 'Atot': Atot, 'angles': angles, 's': np.array(signs)}
         plot_kind = get_alias(params, 'plot', 'grafico', default='')
         if plot_kind:

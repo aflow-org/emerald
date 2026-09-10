@@ -1,6 +1,9 @@
-function [Cp, Cq, Pn, Qn, G, Wg, Vg] = precompute_indices(P, Q, Lx, Lz, kx)
+function [Cp, Cq, Pn, Qn, G, Wg, Vg] = precompute_indices(P, Q, Lx, Lz, kx, k0)
     if nargin < 5
         kx = 0;
+    end
+    if nargin < 6
+        k0 = 1;
     end
     % Precompute index differences for convolution matrices
     [Mp, Mq] = meshgrid(-P:P, -Q:Q);
@@ -33,5 +36,7 @@ function [Cp, Cq, Pn, Qn, G, Wg, Vg] = precompute_indices(P, Q, Lx, Lz, kx)
     % corrupt R/T especially as halfnpw grows. Callers should pass a
     % kx already offset away from exact 0 (see RTA.m) to avoid this.
     Kx = diag(Kxv);
-    [Wg,Vg,~] = layerMatrix(epsconv,Kx,1);
+    % layerMatrix.m expects a normalized (dimensionless, Kx/k0) transverse wavevector 
+    Kxn = Kx / k0;
+    [Wg,Vg,~] = layerMatrix(epsconv,Kxn,1);
 end
