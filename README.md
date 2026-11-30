@@ -41,13 +41,18 @@ AFLOW-EMERALD is installable as a standard Python package from a local clone of 
 ```bash
 git clone https://github.com/aflow-org/emerald.git
 cd emerald
-pip install .
+pip install .              # Python engine only
+pip install ".[matlab]"    # also the MATLAB engine backend (needs MATLAB installed)
 ```
 
 This installs also the Python dependencies automatically.
 
-One dependency cannot be installed via pip: the **MATLAB Engine for Python** (tested with **R2024a**), which is not distributed on PyPI.
-It must be installed from your local MATLAB installation.
+The **MATLAB Engine for Python** (`matlabengine`) is optional. Its version must match the
+installed MATLAB release (R2024a -> `matlabengine==24.1.*`, R2025b -> `25.2.*`); if pip picks
+another one, pin it: `pip install . "matlabengine==24.1.*"`.
+Without it, select the Python engine with `params["backend"] = "python"` or the environment
+variable `EMERALD_BACKEND=python` (the default backend is MATLAB). Band-structure
+calculations still require MATLAB.
 
 If you plan to use the optional database connection used for the automatic
 submission of 2D bandstructure calculations to a remote HPC cluster.

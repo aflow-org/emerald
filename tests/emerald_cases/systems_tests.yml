@@ -1,0 +1,61 @@
+# Structures used by the EMERALD-level regression cases (tests/emerald_cases/cases.yml).
+# Same physical systems as the engine-level cases in tests/inputs.
+predefined:
+  prepath: data
+  TaC_drude_RT: csv     # Drude TaC, room temperature (from examples/tacsic)
+  TaC_drude_HT: csv     # Drude TaC, ~1300 K
+  SiC_lorentz: csv      # Lorentz SiC (Reststrahlen 0.098-0.120 eV)
+  Ag_drude: csv         # Drude Ag (from examples/agsic)
+  SiC_300K: csv         # anisotropic (epsx != epsz), from examples/agsic
+  air: 1
+  glass: 4
+
+# --- HMM unit cells ------------------------------------------------------
+TaC_SiC_RT:
+  1: {eps: TaC_drude_RT, d: 20}
+  2: {eps: SiC_lorentz, d: 20}
+
+TaC_SiC_HT:
+  1: {eps: TaC_drude_HT, d: 20}
+  2: {eps: SiC_lorentz, d: 20}
+
+SiC_TaC_RT:
+  1: {eps: SiC_lorentz, d: 20}
+  2: {eps: TaC_drude_RT, d: 20}
+
+Ag_SiC300K:
+  1: {eps: Ag_drude, d: 10}
+  2: {eps: SiC_300K, d: 30}
+
+# --- helper blocks used as top (prepend) / bottom (append) layers --------
+cap_SiC50:
+  1: {eps: SiC_lorentz, d: 50}
+
+sub_TaC100:
+  1: {eps: TaC_drude_RT, d: 100}
+
+sub_SiC500:
+  1: {eps: SiC_lorentz, d: 500}
+
+grating_SiC_air:
+  1: {epsA: SiC_lorentz, epsB: air, fg: 0.5, d: 1000}
+
+# --- composite structures ------------------------------------------------
+TaC_SiC_RT_capped:          # 50 nm SiC on top, HMM, 100 nm TaC at the bottom
+  prepend: cap_SiC50
+  1: {eps: TaC_drude_RT, d: 20}
+  2: {eps: SiC_lorentz, d: 20}
+  append: sub_TaC100
+
+TaC_SiC_HT_on_SiC500:
+  1: {eps: TaC_drude_HT, d: 20}
+  2: {eps: SiC_lorentz, d: 20}
+  append: sub_SiC500
+
+grating_on_HMM:             # SiC/air grating (fg=0.5, 1 um) on top of the HMM
+  prepend: grating_SiC_air
+  1: {eps: TaC_drude_RT, d: 20}
+  2: {eps: SiC_lorentz, d: 20}
+
+slab_glass:                 # single eps=4 slab, 1 um (Airy-formula sanity check)
+  1: {eps: glass, d: 1000}

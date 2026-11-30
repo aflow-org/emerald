@@ -1,0 +1,128 @@
+# EMERALD-level regression cases: each one is a call to the public Python API
+# (Multilayer methods) on a structure of systems_tests.yml.
+# Run with run_cases.py; outputs go to reference/<name>.npz.
+#
+# energy / angles / kx accept either a number, a list, or {linspace: [start, stop, n]}.
+# Complex numbers (e.g. Jones vectors) are written as strings: "1j".
+# Field cases: Multilayer.fields only exposes TM (stackFieldsTM); TE is engine-level only.
+
+file: systems_tests.yml
+
+cases:
+  - name: rta_hmm_tacsic_RT_TM_normal
+    method: rta_energy
+    system: TaC_SiC_RT
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 0
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TM}
+
+  - name: rta_hmm_tacsic_HT_unpol_45
+    method: rta_energy
+    system: TaC_SiC_HT
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 45
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: unpolarized}
+
+  - name: rta_hmm_sictac_RT_TE_30
+    method: rta_energy
+    system: SiC_TaC_RT
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 30
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TE}
+
+  - name: rta_hmm_substrate_polangle30
+    method: rta_energy
+    system: TaC_SiC_RT_capped
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 20
+    params: {periods: 8, eps_in: 1, eps_out: 2.25, halfnpw: 0, polarization: 30}
+
+  - name: rta_hmm_jones
+    method: rta_energy
+    system: TaC_SiC_RT
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 10
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: [1, "1j"]}
+
+  - name: rta_anisotropic_ag_sic300K
+    method: rta_energy
+    system: Ag_SiC300K
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 30
+    params: {periods: 5, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TM}
+
+  - name: rta_evanescent_fixed_kx
+    method: rta_energy
+    system: TaC_SiC_RT
+    energy: {linspace: [0.09, 0.13, 41]}
+    kx: 3.0e7                   # ~45-65 k0 over the band (VPP / near-field regime)
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TM}
+
+  - name: rta_angle_sweep
+    method: rta_angles
+    system: TaC_SiC_RT
+    energy: 0.105
+    angles: {linspace: [0, 85, 18]}
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TM}
+
+  - name: rta_grating_TM
+    method: rta_energy
+    system: grating_on_HMM
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 20
+    params: {periods: 5, Lambda: 2.0e-6, eps_in: 1, eps_out: 1, halfnpw: 5, polarization: TM}
+
+  - name: rta_grating_unpol
+    method: rta_energy
+    system: grating_on_HMM
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 20
+    params: {periods: 5, Lambda: 2.0e-6, eps_in: 1, eps_out: 1, halfnpw: 5, polarization: unpolarized}
+
+  - name: rta_slab_analytic
+    method: rta_energy
+    system: slab_glass
+    energy: {linspace: [0.2, 1.2, 51]}
+    theta: 0
+    params: {periods: 1, eps_in: 1, eps_out: 1, halfnpw: 0, polarization: TM}
+
+  - name: ellips_hmm_50deg
+    method: ellipsometry
+    system: TaC_SiC_RT
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 50
+    params: {periods: 10, eps_in: 1, eps_out: 1, halfnpw: 0}
+
+  - name: ellips_hmm_substrate_70deg
+    method: ellipsometry
+    system: TaC_SiC_HT_on_SiC500
+    energy: {linspace: [0.09, 0.13, 41]}
+    theta: 70
+    params: {periods: 5, eps_in: 1, eps_out: 1, halfnpw: 0}
+
+  - name: fields_TM_hmm
+    method: fields
+    system: TaC_SiC_RT
+    energy: 0.11
+    theta: 30
+    nx: 16
+    nz: 120
+    params: {periods: 5, eps_in: 1, eps_out: 1, halfnpw: 0, extL_dist: 100}
+
+  - name: fields_TM_evanescent
+    method: fields
+    system: TaC_SiC_RT
+    energy: 0.11
+    kx: 1.11490e7               # 20 k0 at 0.11 eV
+    nx: 16
+    nz: 120
+    params: {periods: 5, eps_in: 1, eps_out: 1, halfnpw: 0, extL_dist: 100}
+
+  - name: fields_TM_grating
+    method: fields
+    system: grating_on_HMM
+    energy: 0.11
+    theta: 20
+    nx: 32
+    nz: 120
+    params: {periods: 3, Lambda: 2.0e-6, eps_in: 1, eps_out: 1, halfnpw: 5, extL_dist: 300}

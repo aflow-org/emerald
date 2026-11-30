@@ -1,12 +1,12 @@
-function [atl, field, G] = bands2D_main(energy, kx, dati_epsilon, strati, fillingFactor, Lx, Lz, P, Q)
+function [atl, field, G] = bands2D_main(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q)
 
 xsteps = length(kx);
 periods=1;
 steps = length(energy);
 halfnpw = 2*max(P,Q)+1;
-epsA_keys = string(cellfun(@(s) s.epsA, strati, 'UniformOutput', false));
-epsB_keys = string(cellfun(@(s) s.epsB, strati, 'UniformOutput', false));
-[epsA, epsB] = get_epsilon(dati_epsilon, energy, epsA_keys, epsB_keys);
+epsA_keys = string(cellfun(@(s) s.epsA, layers, 'UniformOutput', false));
+epsB_keys = string(cellfun(@(s) s.epsB, layers, 'UniformOutput', false));
+[epsA, epsB] = get_epsilon(epsilon_data, energy, epsA_keys, epsB_keys);
 epsilon1 = epsB.z(:,1);
 epsilon2 = epsB.z(:,2);
 epsTrasf_1D = fourier1D_multi(epsilon1,epsilon2,fillingFactor,periods,Lz,halfnpw,4000);
@@ -18,7 +18,7 @@ Tz = 2*[0; 1]*pi/Lz;
 
 conv=5067730;
 
-% Matrice di convoluzione
+% Convolution matrix
 [Mp, Mq] = meshgrid(-P:P, -Q:Q);
 
 Pn = halfnpw+1;
@@ -42,7 +42,7 @@ G = getG(Vp,Vq,Tx,Tz);
 Gx = G(:,1);
 Gz = G(:,2);
 clear updateProgress   % <-- FIX position
-% Preallocazioni
+% Preallocation
 atl   = zeros(steps,xsteps);
 field = zeros(steps,xsteps,N);
 
@@ -51,7 +51,7 @@ pool = gcp('nocreate');
 
 if isempty(pool)
     fprintf('No parallel pool found. Starting default pool...\n');
-    pool = parpool;  % usa default profile
+    pool = parpool;  % use the default profile
 end
 
 fprintf('Parallel pool active:\n');
@@ -72,7 +72,7 @@ fprintf('Start computation: 0/%d\n', Ntot);
 tic
 parfor j = 1:xsteps
     %disp(j)
-    % evita oversubscription
+    % avoid oversubscription
     maxNumCompThreads(1);
 
     atl_loc   = zeros(steps,1);
@@ -89,7 +89,7 @@ parfor j = 1:xsteps
         [V,D] = eig(matrix);
 
         Ds = diag(D)*k0/Tz(2);
-        [Ds2, index] = ordina_vettore(Ds);
+        [Ds2, index] = sort_vector(Ds);   % sort_vector.m (formerly ordina_vettore, not in the repo)
 
         Hyf = V(3*N+1:end,index);
 
@@ -105,7 +105,7 @@ end
 
 fprintf('Completed: %d/%d\n', Ntot, Ntot);
 toc
-%% ===== funzione progress =====
+%% ===== progress function =====
 function updateProgress(Ntot, printEvery)
     persistent count
     

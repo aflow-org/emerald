@@ -1,0 +1,72 @@
+{
+  "python": "3.13.12",
+  "numpy": "2.4.2",
+  "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+  "engine_startup_s": 1.7,
+  "cases": {
+    "rta_hmm_tacsic_RT_TM_normal": {
+      "status": "ok",
+      "elapsed_s": 7.5059
+    },
+    "rta_hmm_tacsic_HT_unpol_45": {
+      "status": "ok",
+      "elapsed_s": 0.29
+    },
+    "rta_hmm_sictac_RT_TE_30": {
+      "status": "ok",
+      "elapsed_s": 0.5802
+    },
+    "rta_hmm_substrate_polangle30": {
+      "status": "ok",
+      "elapsed_s": 0.208
+    },
+    "rta_hmm_jones": {
+      "status": "ok",
+      "elapsed_s": 0.1498
+    },
+    "rta_anisotropic_ag_sic300K": {
+      "status": "ok",
+      "elapsed_s": 0.1391
+    },
+    "rta_evanescent_fixed_kx": {
+      "status": "ok",
+      "elapsed_s": 0.0969
+    },
+    "rta_angle_sweep": {
+      "status": "ok",
+      "elapsed_s": 0.0992
+    },
+    "rta_grating_TM": {
+      "status": "ok",
+      "elapsed_s": 1.8403
+    },
+    "rta_grating_unpol": {
+      "status": "ok",
+      "elapsed_s": 1.4078
+    },
+    "rta_slab_analytic": {
+      "status": "ok",
+      "elapsed_s": 0.1549
+    },
+    "ellips_hmm_50deg": {
+      "status": "ok",
+      "elapsed_s": 0.1665
+    },
+    "ellips_hmm_substrate_70deg": {
+      "status": "ok",
+      "elapsed_s": 0.1744
+    },
+    "fields_TM_hmm": {
+      "status": "ok",
+      "elapsed_s": 0.0977
+    },
+    "fields_TM_evanescent": {
+      "status": "ok",
+      "elapsed_s": 0.0847
+    },
+    "fields_TM_grating": {
+      "status": "ok",
+      "elapsed_s": 0.1399
+    }
+  }
+}

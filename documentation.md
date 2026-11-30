@@ -39,8 +39,13 @@ No specific installation step is required: it is sufficient that Python and the 
 emerald/
 ├── __init__.py          # exposes the Multilayer class
 ├── multilayer.py         # Multilayer class (main API)
-├── functions.py          # auxiliary functions, YAML/CSV/QE parsing, plotting
-├── bandplot.py, bandplot3.py   # plotting utilities for bandstructures
+├── materials.py          # YAML / CSV / QE / refractiveindex.info parsing, materials on a grid
+├── plotting.py, utils.py # field plots, small helpers
+├── functions.py          # compatibility module: re-exports the helpers above (`from emerald.functions import *`)
+├── bloch.py, emt.py      # periodic-cell optics (Bloch k_z, EMT)
+├── engine.py, engine_py/ # engine adapter (backend 'matlab' or 'python') and the Python engine
+├── bandplot.py           # plot of a remote bandstructure job (out.mat)
+├── templates/            # SLURM job and MATLAB script of bands2D_remote
 ├── config.yml / config.default.yml   # runtime configuration (DB, email)
 ├── matlab_engine/         # MATLAB routines (RTA, fields, bands, etc.)
 └── <name>.yaml            # user-provided multilayer structure configuration file
@@ -62,7 +67,7 @@ result = mat.rta_energy(energy=np.linspace(0.5, 4.5, 400),
                          params={"eps_in": 1, "eps_out": 1, "plot": "RTA"})
 ```
 
-Every simulation requires only three steps: import the class, instantiate it pointing to a YAML file that describes the system geometry, and call one of the calculation functionalities (`rta_energy`, `rta_angles`, `fields`, `bands2Dz`, ...).
+Every simulation requires only three steps: import the class, instantiate it pointing to a YAML file that describes the system geometry, and call one of the calculation functionalities (`rta_energy`, `rta_angles`, `fields`, `bands2D`, ...).
 
 ---
 
@@ -183,6 +188,8 @@ The class exposes four main calculation functionalities (plus several auxiliary 
 
 #### `rta_energy(energy=None, energy_index=None, params=None, theta=0, kx=0)`
 
+(`energy_index` is no longer supported: pass `energy`.)
+
 Computes the **reflectance / transmittance / absorbance (RTA)** optical spectra as a function of energy, at a fixed angle of incidence (or `kx`).
 
 - `energy`: array (or single value) of energies in eV at which the spectrum is computed. If the points do not coincide with those of the dielectric-function dataset, the software performs polynomial interpolation.
@@ -206,13 +213,19 @@ Reconstructs the **electromagnetic field profiles** (Hy, Ex, Ez, Poynting vector
 
 Returns a dictionary with `x`, `z`, `Hy`, `Ex`, `Ez`, `Sz`, `layers` (thicknesses/types/eps of each reconstructed layer), and optionally `kb`.
 
-#### `bands2D(energy, kx, params=None, only_save=False, file=None)`
+#### `bands2D(energy, kx, params=None)`
 
-Computes the **2D photonic bandstructure** (complex-*k* formulation) for a bilayer period, returning `atl` (N×M matrix of Bloch wavevector z-components), `field` (N×M×K eigenvector tensor used to reconstruct the fields), and `G` (K×1 array).
+Computes the **complex band structure** k_z(E, kx) of the periodic cell (interior layers) by plane waves.
+`params`: `Q` (harmonics -Q..Q, default 20), `pol` (`'TM'`/`'TE'`), `method` (`'corrected'`, default: Python
+solver for any number of uniaxial layers, TM and TE separated; `'literal'`: the original `bands2D_main.m`
+behaviour on the MATLAB or Python backend, with `P`, `Lambda`, `f`), `field`, `n_jobs`. Returns a dict with `kz`
+(Nk × Nw, 1/m), `kz_norm` = k_z/(2π/Lz), `atl` (Nw × Nk, layout of the plots of `bandplot.py`), `energy`, `kx`,
+`Lz` (nm), and optionally `field` (H_y or E_y harmonics). `bands2Dz` is kept as an alias of the literal method
+returning `(atl, field, G)`.
 
 Related methods:
 
-- `bands1D(P, Q, path, eps1, eps2)`: 1D bandstructure along a path in *k*-space.
+- `bands1D(P, Q, path, eps1, eps2, backend=None)`: real bands along a path in *k*-space.
 - `bands2D_prepare(energy, kx, params=None, file=None)`: saves the inputs for a 2D bandstructure calculation to a `.mat` file, without running it (useful for deferred/remote jobs).
 - `bands2D_remote(energy, kx, params=None)`: submits the calculation as a batch job (SLURM, via `sbatch`) on a remote host over SSH, optionally logging the job to a database (if `USE_DATABASE=True` in `config.yml`).
 
@@ -221,10 +234,8 @@ Related methods:
 
 | Method | Description |
 |---|---|
-| `delete_im()` | discards, in place, the imaginary part of ε for every material (useful for comparisons) |
+| `delete_im()` | discards, in place, the imaginary part of ε for every material, any source (lossless comparisons; the engine still adds 1e-3 of loss to the layers of RTA) |
 | `get_thicknesses()` | array of the interior layer thicknesses |
-| `epsilon(energy)` | matrix `[energy, eps_layer1, eps_layer2, ...]` for a range of energies |
-| `get_epsilon(energy)` | ε value of each interior layer at a given energy |
 | `update_thickness(d)` | sets a uniform thickness `d` for all interior layers and updates the period thickness |
 
 ---
@@ -289,11 +300,12 @@ fields = mat.fields(
 ### 6.4 Photonic bandstructure (infinite medium)
 
 ```python
-atl, field, G = mat.bands2D(
+res = mat.bands2D(
     energy=np.linspace(0.1, 4.0, 400),
-    kx=np.linspace(0, 1.0, 100),
-    params={"Lambda": 100e-9, "f": 0.5}
+    kx=np.linspace(0, 2e7, 100),            # 1/m
+    params={"Q": 40, "pol": "TM", "n_jobs": 6}
 )
+res["kz"]        # (Nk, Nw) complex Bloch k_z [1/m]; res["atl"] = k_z / (2 pi / Lz), (Nw, Nk)
 ```
 
 ---

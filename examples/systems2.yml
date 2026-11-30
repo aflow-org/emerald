@@ -1,0 +1,155 @@
+predefined:
+  prepath: data   # folder (relative to this yaml file) that contains epsilon data
+  air: 1          # dielectric constant, given directly as a number
+  quartz: 4.5     # Direct definition like above
+  TiO2: TiO2.csv  # loads data/TiO2.csv
+  SiO2: SiO2.csv  # loads data/SiO2.csv
+  gold: -8      # loads data/gold.csv (shortcut when material name matches csv file name)
+  GaP: qe         # loads data/epsr_GaP.dat + data/epsi_GaP.dat (Quantum Espresso epsilon.x output)
+
+  Ag1:            # fetched from the refractiveindex.info database
+    shelf: main
+    book: Ag
+    page: Ciesielski
+
+  TaC_400K: csv
+  TaC_500K: csv
+  TaC_700K: csv
+  TaC_900K: csv
+  TaC_1100K: csv
+  TaC_1300K: csv
+
+  SiC_400K: csv
+  SiC_500K: csv
+  SiC_700K: csv
+  SiC_900K: csv
+  SiC_1100K: csv
+  SiC_1300K: csv
+
+  # SiC at room temperature: Lorentz model fitted on Palik (eps_inf=6.7, wL=1.827e14, wT=1.495e14, gamma=0.9e12 rad/s)
+  SiC2: SiC2.csv
+  # SiO2 as in Biehs et al. 2013 (arXiv:1302.3782) / Guo et al. APL 2012: constant eps=3.9, vanishing loss
+  SiO2_biehs:
+    eps: 3.9+0.0001j
+
+arg:
+  1: Ag1 100
+# Beginning of the structure definition section
+TaC_SiC_400K:
+  1:
+    eps: TaC_400K
+    d: 30
+  2:
+    eps: SiC_400K
+    d: 10
+
+SiC_500K:
+  1:
+    eps: SiC_500K
+    d: 20
+
+TaC5:
+  1:
+    eps: TaC_500K
+    d: 20
+
+TaC_SiC_700K:
+  1:
+    eps: TaC_700K
+    d: 20
+  2:
+    eps: SiC_700K
+    d: 20
+
+TaC_SiC_900K:
+  1:
+    eps: TaC_900K
+    d: 20
+  2:
+    eps: SiC_900K
+    d: 20
+
+TaC_SiC_1100K:
+  1:
+    eps: TaC_1100K
+    d: 20
+  2:
+    eps: SiC_1100K
+    d: 20
+
+TaC_SiC_1300K:
+  1:
+    eps: TaC_1300K
+    d: 20
+  2:
+    eps: SiC_1300K
+    d: 20
+
+
+# Benchmark: Biehs, Tschikin, Messina, Ben-Abdallah, arXiv:1302.3782 (2013), T=300K, N=50 layers (25 periods)
+# Unit cell only; layer 1 = topmost layer. (a) f=0.25, (b) f=0.5
+Biehs_SiC_SiO2_f025:
+  1:
+    eps: SiC2
+    d: 50
+  2:
+    eps: SiO2_biehs
+    d: 150
+
+Biehs_SiC_SiO2_f05:
+  1:
+    eps: SiC2
+    d: 100
+  2:
+    eps: SiO2_biehs
+    d: 100
+
+# Same structures with SiO2 as topmost layer (Biehs Fig. 6)
+Biehs_SiO2_SiC_f025:
+  1:
+    eps: SiO2_biehs
+    d: 150
+  2:
+    eps: SiC2
+    d: 50
+
+Biehs_SiO2_SiC_f05:
+  1:
+    eps: SiO2_biehs
+    d: 100
+  2:
+    eps: SiC2
+    d: 100
+
+
+grating:
+  1:
+    epsA: air
+    epsB: gold
+    fg: 0.5
+    thickness: 10
+
+grating2:
+  1:
+    epsA: 1
+    epsB: -8
+    fg: 0.5
+    thickness: 10
+
+sys1:
+  1:
+    eps: 12
+    d: 50
+  2:
+    eps: 8
+    d: 50
+
+
+s3:
+  1:
+    eps: -12+1j
+    d: 30
+  2:
+    eps: 5+1j
+    d: 30
+

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "emerald"
-version = "1.2.0"
+version = "1.3.0"
 description = "ElectroMagnetic modes EngineeRing in Advanced LayereD materials"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -23,21 +23,27 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 
-# Note: the MATLAB Engine for Python (matlab.engine) is NOT listed here because it
-# is not distributed on PyPI. It must be installed separately from the local MATLAB
-# installation, by running `python setup.py install` inside
-# <matlabroot>/extern/engines/python. See the README for details.
 dependencies = [
     "numpy>=2.1",
     "scipy>=1.14",
     "matplotlib>=3.9",
-    "matlabengine==25.2.2",
     "pandas",
     "PyYAML",
     "mplcursors",
     "psycopg2-binary",
     "refractiveindex",
 ]
+
+# MATLAB engine backend (optional): pip install -e ".[matlab]".
+# matlabengine must match the installed MATLAB release (R2024a -> 24.1.*, R2025b -> 25.2.*)
+# and requires MATLAB on the machine; pin it if pip picks a newer one:
+#   pip install -e . "matlabengine==24.1.*"
+# Without it EMERALD runs with the Python engine (params['backend'] = 'python' or
+# EMERALD_BACKEND=python), band structures included.
+# Tests: pip install -e ".[test]"; python -m pytest tests/python (see tests/python/README.md).
+[project.optional-dependencies]
+matlab = ["matlabengine"]
+test = ["pytest", "pyflakes", "threadpoolctl"]
 
 [project.urls]
 Homepage = "https://github.com/aflow-org/emerald"
@@ -53,5 +59,6 @@ include = ["emerald*"]
 [tool.setuptools.package-data]
 emerald = [
     "*.yml",
-    "matlab_engine/*.m"
+    "matlab_engine/*.m",
+    "templates/*"
 ]

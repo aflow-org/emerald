@@ -24,9 +24,9 @@ plt.imshow(Z, cmap='gray', origin='lower', aspect='auto',
 # plt.ylim([0,0.5])
 plt.xlabel('$\\widetilde{k}_x$', fontsize=18)
 plt.ylabel('Energy (eV)', fontsize=18)
-periodi = 10
-livelli1 = np.arange(1,periodi)/(2*periodi)
-livelli = livelli1[0:Nlevels]
+n_periods = 10
+all_kz_levels = np.arange(1,n_periods)/(2*n_periods)
+kz_levels = all_kz_levels[0:Nlevels]
 # edge_colors = ['#f50e03', '#3db153', '#162d68', '#6d7be3']
 # edge_colors = ['#3db153', '#162d68', '#6d7be3']
 # edge_colors = ['#508674']
@@ -34,14 +34,14 @@ edge_colors = ['#f50e03', '#55392b', '#162d68']
 my_colors = ['#08306b', '#2171b5', '#6baed6', '#46969c','#8598a3', '#fc9272', '#dd5c00']
 # my_colors = ['#4361ee', '#eecf44', '#a2b1f6', '#1130bb', '#000000', '#d2af14' ]
 cmap = mcolors.ListedColormap(my_colors)
-contour = plt.contour(kxr, energy, atlr, levels=livelli, linewidths=2, cmap=cmap)
+contour = plt.contour(kxr, energy, atlr, levels=kz_levels, linewidths=2, cmap=cmap)
 cbar = plt.colorbar(contour)
 cbar.outline.set_visible(False)
-etichette = [f"$m=${n}" for n in range(0,Nlevels)]
-cbar.set_ticklabels(etichette)
+tick_labels = [f"$m=${n}" for n in range(0,Nlevels)]
+cbar.set_ticklabels(tick_labels)
 plt.rcParams.update({'font.size': 16})
 for line in cbar.lines:
-    line.set_linewidth(5)  # spessore solo nella colorbar
+    line.set_linewidth(5)  # thicker lines in the colorbar only
 
 # Lx = 5e-7
 lines = np.arange(0,6,dtype=float)

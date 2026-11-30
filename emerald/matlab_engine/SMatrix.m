@@ -10,6 +10,8 @@ function [Stot, comp] = SMatrix(data, Lx, Lz, halfnpw, k0, kx)
 %                 - epsB  : Dielectric function of material B 
 %                   epsB and fg are optional, if not specified 
 %                   is an omogenous layer of epsA
+%                 - epszA, epszB : eps_z of A and B (optional, default
+%                   epsA, epsB = isotropic); used for the TM block (layerMatrix)
 %   Lx, Lz   : Periodicity of the structure along x and z directions
 %   halfnpw  : Half of the number of Fourier harmonics retained in the expansion
 %   k0       : Array of free-space wavenumbers (Mx1) eq. to M energy steps
@@ -50,20 +52,33 @@ for i=1:layers
     if fg < 1
         % Compute Fourier transform if the layer is not homogenous
         epsTrasf_1D=fourier1D_multi(el.epsA,el.epsB,el.fg,1,Lx,2*halfnpw,fourier_steps);
-       % epsTrasf_1D = correction(epsTrasf_1D1);
         L = length(epsTrasf_1D);
         Lc = (L-1)/2+1;
         epsTrasf = zeros(L,L,steps);
         epsTrasf(:,Lc,:) = epsTrasf_1D.';
         epsconv = get_epsconv(epsTrasf, Cp, Cq);
+        if isfield(el, 'epszA')
+            % Same (Laurent) construction for eps_z
+            epsTrasf_1Dz=fourier1D_multi(el.epszA,el.epszB,el.fg,1,Lx,2*halfnpw,fourier_steps);
+            epsTrasf = zeros(L,L,steps);
+            epsTrasf(:,Lc,:) = epsTrasf_1Dz.';
+            epszconv = get_epsconv(epsTrasf, Cp, Cq);
+        else
+            epszconv = epsconv;
+        end
     else 
         % Define directly convolution epsilon matrix if layer is homogenous
         epsconv = reshape(el.epsA,1,1,[]) .* I;
+        if isfield(el, 'epszA')
+            epszconv = reshape(el.epszA,1,1,[]) .* I;
+        else
+            epszconv = epsconv;
+        end
     end
     SLayer = zeros(size(S0)); % Inizialize SLayer
     for j=1:length(k0)
         Kxn = Kx/k0(j);
-        [W,V,Lamb] = layerMatrix(epsconv,Kxn,mu);
+        [W,V,Lamb] = layerMatrix(epsconv,Kxn,mu,epszconv);
         X = expm(-Lamb*k0(j)*el.D);
         A = W\Wg+V\Vg;
         B = W\Wg-V\Vg;

@@ -1,0 +1,37 @@
+# Engine version of tests/reference (inputs and .mat files regenerated 2026-12-02, MATLAB R2025b, maca64,
+# `cd tests/matlab; build_inputs; generate_references`): energy -> k0 factor unified to
+# e/(hbar c) = 5067730.716156395 (was 5067730.716) in RTA.m, SpecularAmplitudes.m, stackFields*.m and
+# build_inputs.m (kpar of the inputs changed by 3.1e-11 relative; materials bit-identical). Outputs vs the
+# previous references (tests/reference_v1, with their inputs in tests/reference_v1/inputs): <= 4.4e-10.
+# build_inputs.m now reads the CSVs from tests/emerald_cases/data (examples/tacsic, examples/agsic are not in the repo).
+# Band cases (bands2D_*, bands1D_*, unit_matD, unit_sort_vector) added the same day (band .m files unchanged).
+# 2026-12-02 cleanup: LEGACY files removed (fields_tm.m/.p, correction.m, saveInputArgs.m, bands2D_v2.m,
+# periodMultiplyer.m) and the commented call to correction() deleted from SMatrix.m (comment only: references unchanged).
+# Older: tests/reference_v1 (2026-11-06, R2024a glnxa64); tests/reference_v0 (before the R/T fix) is in the git history (removed 2026-12-02).
+git_branch: v3
+git_commit: 2a174bb + uncommitted engine changes (EV_TO_K0 unification, 2026-12-02)
+sha256 of the engine files:
+  5b22fdf4c77e3f755ef3be3f86c2d50156567791c03d4d98b872a4b206c997fb  RTA.m
+  63efc8f895e3fd41e414d79d3fa72fa4849e51ecfbabe89ad07e259f790c8a3c  SMatrix.m
+  234c97b35c6839100ba3a3f1ae848f4a4057e4f2be93e82a7a84c574462e9773  SpecularAmplitudes.m
+  e972fe2cf94419e815a468419b717df1311ac81caca1eab845c4519ac6d9e5a0  bands1D.m
+  c688fdf755fc39e2395faae77ad7a9edfe766fafd6d4bb34e0d12924d25e3fc4  bands2D_main.m
+  af793500a3fc594dd4ad0d80f7ed2619a84b56589712a8e04fa9d7694160d7d6  bands2D_prepare.m
+  35c1f479d8b2a8a037ea8b939830c15ef1743cf993bac04093abb0add3e6ac39  boundarySMatrix.m
+  46f353ae86b3c67f309a7036b6303984e33c1efe3971ab546ba4313b3d6fe756  fourier1D.m
+  76269df259f16a964b276f5fa5c33ba4e0d0f506dec029075738fded95715b2d  fourier1D_multi.m
+  f96fcc0b95f90ffa1ea56174e13f35aa413b176da2376d3619da745d2a3f1600  getG.m
+  4afde6be4460877f574c23ee2b34b415325cdfbd409c9078a300131307e397e5  get_epsconv.m
+  beb11757456ff27170f359bc05f2452d9b1f4cc80d23a9259a276aad0bea9c37  get_epsilon.m
+  aff41d55106f6ab342c676cfe31272e91369c312eddd4ab3c0941f1c63ac95a6  getf.m
+  996024cff155d997ccc021b67103095365ef04ec29734b62ef11bc7b65304750  joinMatrix4.m
+  64ae8676e97eaa9a29fd7ab3f07be1c39e78c3ebbe897e726014acda3ee09370  layerMatrix.m
+  ca117060c9318a9fed57d3408c8cd0592a08f12fd9a48fb638a43676f9e7523f  lookup_epsilon.m
+  9e25f74ac0c983021c9cbbbfea5c5688848f8ac283596872c9b5a12e71305402  matD.m
+  3f0db78998c6bf5937a7067510f66a3ea61904bb502058dc9dfb28d66db98907  precompute_indices.m
+  c765e8ed8098e18deb997f749afcf9170e938e9dd9c9883db8b8eeae9b4f7cb7  sort_vector.m
+  cb1f0b6e8742ef0d0cfbd94681b291145335efd8e8eccab95f0030ce331225ba  splitMatrix4.m
+  6792992b614d07488a275f50855b8420b00277c4d15d0095ad77eacb8a9e00ab  stackFieldsCore.m
+  8a45c10a05bffdcc9b5023950542073a6146afc739defd33c62f00aca2629b49  stackFieldsTE.m
+  6b9c1c8466389cad496e11284c465da32d1148c989211cd09d20e6c09685a37b  stackFieldsTM.m
+  76f7f2749393cf85edccd3728ec454468cc5b4389d7002581fc33d139c372b4b  star2.m

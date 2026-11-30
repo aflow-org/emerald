@@ -1,0 +1,41 @@
+# Engine version of tests/reference (the .mat files were generated 2026-11-06 10:48, MATLAB R2024a, glnxa64,
+# after commit 473d9c9: eps_reg removed from the half spaces of RTA/SpecularAmplitudes)
+# Manifest updated 2026-12-02 (the .mat files were NOT regenerated): sha256 below are the engine files of
+# commit f6acb91 (last change to emerald/matlab_engine; 473d9c9 + English renames in 008b27b/f6acb91).
+# Verified first: all tests/inputs cases run with MATLAB R2025b (maca64) on these files reproduce
+# tests/reference to max |d|/max|ref| = 5.3e-13 (unit_SMatrix; eigenvector-basis unit cases excluded).
+# Previous manifest (2026-10-19, commit 6efc232 + uncommitted changes): see git history of this file.
+# references before the R/T fix (Mac, R2025b): tests/reference_v0
+git_branch: v3
+git_commit: f6acb91 (engine files unchanged up to 2a174bb)
+sha256 of the engine files:
+  e972fe2cf94419e815a468419b717df1311ac81caca1eab845c4519ac6d9e5a0  bands1D.m
+  c688fdf755fc39e2395faae77ad7a9edfe766fafd6d4bb34e0d12924d25e3fc4  bands2D_main.m
+  af793500a3fc594dd4ad0d80f7ed2619a84b56589712a8e04fa9d7694160d7d6  bands2D_prepare.m
+  cc98f179a387656219a5af0f81a23c3b21a96768c732ed4303bf42a180048c39  bands2D_v2.m
+  35c1f479d8b2a8a037ea8b939830c15ef1743cf993bac04093abb0add3e6ac39  boundarySMatrix.m
+  7586f227fb1fbf8eb4d1967ab5efc9203df6b35414b145d9a86e245d84cd5822  correction.m
+  274614e833c81dd3d9266d7fac13242518a19b312ec0e489b38305189ba3d19d  fields_tm.m
+  46f353ae86b3c67f309a7036b6303984e33c1efe3971ab546ba4313b3d6fe756  fourier1D.m
+  76269df259f16a964b276f5fa5c33ba4e0d0f506dec029075738fded95715b2d  fourier1D_multi.m
+  4afde6be4460877f574c23ee2b34b415325cdfbd409c9078a300131307e397e5  get_epsconv.m
+  beb11757456ff27170f359bc05f2452d9b1f4cc80d23a9259a276aad0bea9c37  get_epsilon.m
+  aff41d55106f6ab342c676cfe31272e91369c312eddd4ab3c0941f1c63ac95a6  getf.m
+  f96fcc0b95f90ffa1ea56174e13f35aa413b176da2376d3619da745d2a3f1600  getG.m
+  996024cff155d997ccc021b67103095365ef04ec29734b62ef11bc7b65304750  joinMatrix4.m
+  64ae8676e97eaa9a29fd7ab3f07be1c39e78c3ebbe897e726014acda3ee09370  layerMatrix.m
+  ca117060c9318a9fed57d3408c8cd0592a08f12fd9a48fb638a43676f9e7523f  lookup_epsilon.m
+  9e25f74ac0c983021c9cbbbfea5c5688848f8ac283596872c9b5a12e71305402  matD.m
+  4870b4a9c07b2de49235a9afc12d974c3fda7a9c87bd3a477bdc6a4cf5d8a7a0  periodMultiplyer.m
+  3f0db78998c6bf5937a7067510f66a3ea61904bb502058dc9dfb28d66db98907  precompute_indices.m
+  abbaf15164f0a15e0792d9d8e0a67ae5b2ecf875eeeabbb65b912aa2b815fcd6  RTA.m
+  c7db7218be65dc66a71b2c19b538aae128c03ee8e7b4bc89de6038a38b229948  saveInputArgs.m
+  e3b86cb967dc0f43f64bb57be8b98919659b779ef0738f6520103c774a5292ca  SMatrix.m
+  c765e8ed8098e18deb997f749afcf9170e938e9dd9c9883db8b8eeae9b4f7cb7  sort_vector.m
+  58a4ee12841e6f67dcff89feee417a71108c25ca40884ba2ed86f02b2db16c69  SpecularAmplitudes.m
+  cb1f0b6e8742ef0d0cfbd94681b291145335efd8e8eccab95f0030ce331225ba  splitMatrix4.m
+  980cb7f606169947909fce75108456c6c2997d9e7630ff6b81fa73cf85964244  stackFieldsCore.m
+  b65ac16fe2aae403beed9400f155ddd9543a96430f2b081be183ab4d5f4726f7  stackFieldsTE.m
+  9aef649b9036691dcab5eb68f3d08549f2448ca297e99482c2dfc1d247113823  stackFieldsTM.m
+  76f7f2749393cf85edccd3728ec454468cc5b4389d7002581fc33d139c372b4b  star2.m
+  d69ea01f64c185449937c050d7fe411a2a7400f45c9bd8bba5042abebc917632  fields_tm.p

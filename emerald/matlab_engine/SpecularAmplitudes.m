@@ -19,7 +19,7 @@ function [rp0, rs0, Kxn0] = SpecularAmplitudes(Lambda, periods, materials, top_l
 % Python side accounts for it when interpreting Kxn0/eps_out as ambient.
 
 nm = 1e-9;
-conversion_factor = 5067730.716;
+conversion_factor = 5067730.716156395;  % e/(hbar c) [1/m per eV], CODATA (= emerald/constants.py EV_TO_K0)
 layers = [top_layers repmat(interior_layers, 1, periods) bottom_layers];
 thicknesses1 = cellfun(@(x) x.thickness, layers, 'UniformOutput', false);
 thicknesses = double(cell2mat(thicknesses1));
@@ -38,20 +38,24 @@ rs0 = zeros(points, 1);
 Kxn0 = zeros(points, 1);
 
 % Same tiny artificial loss RTA.m uses to regularize matrix inversions
-% near Rayleigh/Wood anomalies.
+% near Rayleigh/Wood anomalies (layers only, not the half spaces).
 eps_reg = 1e-3;
 
 for j = 1:points
-    [epsxA, ~, epsxB, ~] = lookup_epsilon(materials, epsA_keys, epsB_keys, j);
+    [epsxA, epszA, epsxB, epszB] = lookup_epsilon(materials, epsA_keys, epsB_keys, j);
     epsxA = conj(epsxA) - 1i*eps_reg;
     epsxB = conj(epsxB) - 1i*eps_reg;
+    epszA = conj(epszA) - 1i*eps_reg;
+    epszB = conj(epszB) - 1i*eps_reg;
 
-    data = repmat(struct('D', 0, 'fg', 1, 'epsA', 1, 'epsB', 1), 1, N);
+    data = repmat(struct('D', 0, 'fg', 1, 'epsA', 1, 'epsB', 1, 'epszA', 1, 'epszB', 1), 1, N);
     for i = 1:N
         data(i).D = thicknesses(i) * nm;
         data(i).fg = f(i);
         data(i).epsA = epsxA(i);
         data(i).epsB = epsxB(i);
+        data(i).epszA = epszA(i);   % uniaxial layers: eps_z enters the TM block
+        data(i).epszB = epszB(i);
     end
 
     k0j = k0(j);
@@ -62,8 +66,10 @@ for j = 1:points
 
     [Stot, comp] = SMatrix(data, Lambda, Lz, halfnpw, k0j, kxj);
     Kx0 = comp.Kx / k0j;
-    STrB = boundarySMatrix(eps_in - 1i*eps_reg, Kx0, 'T');
-    SRfB = boundarySMatrix(eps_out - 1i*eps_reg, Kx0, 'R');
+    % Half spaces without eps_reg (2026-11-06): a lossy incidence medium made R wrong at
+    % oblique incidence (1e-2 at 80 deg, R > 1 near grazing) against the lossless flux normalization.
+    STrB = boundarySMatrix(eps_in, Kx0, 'T');
+    SRfB = boundarySMatrix(eps_out, Kx0, 'R');
     STr = joinMatrix4(STrB);
     SRf = joinMatrix4(SRfB);
     Wr = SRfB.W;
