@@ -54,5 +54,6 @@ include = ["emerald*"]
 [tool.setuptools.package-data]
 emerald = [
     "*.yml",
-    "matlab_engine/*.m"
+    "matlab_engine/*.m",
+    "matlab_engine/*.p",
 ]
