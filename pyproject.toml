@@ -23,15 +23,16 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 
-# Note: the MATLAB Engine for Python (matlab.engine) is NOT listed here because it
-# is not distributed on PyPI. It must be installed separately from the local MATLAB
-# installation, by running `python setup.py install` inside
+# Note: the MATLAB Engine for Python (matlabengine) is intentionally NOT listed here,
+# because its version must match the locally installed MATLAB release
+# (e.g. matlabengine 25.2.x <-> R2025b, 26.2.x <-> R2026b) and each engine release
+# supports only a limited range of Python versions. Install it separately, either
+# from PyPI (`pip install "matlabengine==25.2.*"` for R2025b) or from
 # <matlabroot>/extern/engines/python. See the README for details.
 dependencies = [
     "numpy>=2.1",
     "scipy>=1.14",
     "matplotlib>=3.9",
-    "matlabengine==25.2.2",
     "pandas",
     "PyYAML",
     "mplcursors",
