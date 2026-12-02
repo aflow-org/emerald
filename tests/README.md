@@ -2,14 +2,15 @@
 
 (Items below that mention thermo, nearfield or snapshots refer to near-field code that is not part of this version.)
 
-Frozen inputs and MATLAB reference outputs for porting the MATLAB engine
-(`emerald/matlab_engine`) to Python, band-structure functions included (`bands2D_main`, `bands1D`,
-since 2026-12-02).
+Frozen inputs and reference outputs of the former MATLAB engine, against which the Python engine
+(`emerald/engine_py`) is tested, band-structure functions included (`bands2D_main`, `bands1D`, since 2026-12-02).
+**The MATLAB engine was removed on 2026-12-03** (it is in earlier commits of this repository, with `tests/matlab/`
+build_inputs.m and generate_references.m that produced these files): the references are frozen and must not be
+regenerated or edited. Mentions of `.m` files below refer to that engine; engine_py has functions with the same
+names.
 
 ```
 tests/
-  matlab/build_inputs.m          builds tests/inputs/*.mat
-  matlab/generate_references.m   runs the current engine -> tests/reference/*.mat
   inputs/<case>.mat              fn, args, argnames, outnames, description, kind
   reference/<case>.mat           out (one field per output), elapsed [s], meta
   reference/engine_manifest.txt  git commit + SHA-256 of the engine files used
@@ -17,7 +18,7 @@ tests/
                                  full Python front-end (see emerald_cases/README.md)
 ```
 
-Regenerate (in MATLAB): `cd tests/matlab; build_inputs; generate_references`.
+Generated (until 2026-12-03, in MATLAB, earlier commits of this repository): `cd tests/matlab; build_inputs; generate_references`.
 Inputs are self-contained (materials already resolved on each case's energy grid,
 exactly as `prepare_epsilon` hands them to the engine), so they do not depend on the
 example CSVs once built. `elapsed` is the median MATLAB run time: use it as the

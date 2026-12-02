@@ -41,8 +41,8 @@ def axis(spec):
 
 def polarization(v):
     """'TM'/'TE'/... stay strings; a list is a Jones vector whose entries may be complex
-    strings ("1j"). A plain number (angle in degrees) is cast to float (to_matlab_polarization also does it
-    since 2026-12-02; an int used to break RTA.m, tests/README.md issue 5)."""
+    strings ("1j"). A plain number (angle in degrees) is cast to float (an int used to break the former RTA.m,
+    tests/README.md issue 5)."""
     if isinstance(v, list):
         return [complex(x) if isinstance(x, str) else x for x in v]
     if isinstance(v, (int, float)) and not isinstance(v, bool):
@@ -106,7 +106,7 @@ def main():
     os.chdir(HERE)                       # 'prepath: data' in the YAML is relative to here
 
     t0 = time.time()
-    import emerald.functions  # noqa: F401  (starts the MATLAB engine once)
+    import emerald.functions  # noqa: F401  (import time, reported as engine_startup_s)
     startup = time.time() - t0
 
     info = {"python": sys.version.split()[0], "numpy": np.__version__,

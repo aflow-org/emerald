@@ -1,7 +1,6 @@
 # Tests of the Python engine and front-end on every push and pull request (GitHub Actions).
-# MATLAB is not available here: the tests compare the Python engine with the MATLAB references
-# stored in tests/reference; the few tests that need matlab.engine are skipped. The EMERALD cases on
-# the MATLAB backend (tests/emerald_cases/run_cases.py) are run by hand on a machine with MATLAB.
+# EMERALD runs on its Python engine only (MATLAB engine removed 2026-12-03): the tests compare it with the
+# MATLAB references frozen in tests/reference and with analytic results.
 name: tests
 
 on:
@@ -17,7 +16,6 @@ jobs:
         python-version: ["3.11", "3.13"]
     env:
       MPLBACKEND: Agg
-      EMERALD_BACKEND: python
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

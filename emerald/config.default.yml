@@ -1,8 +1,0 @@
-email: name@example.com
-use_database: false
-database:
-  host: localhost
-  port: 3306
-  user: root
-  password: password
-  name: my_database

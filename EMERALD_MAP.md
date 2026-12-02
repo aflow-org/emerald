@@ -25,7 +25,9 @@ Status tags used everywhere below:
 
 Rules of thumb:
 - Do **not** edit `*.bak`, `*.before-*`, `emerald/bak/`, `emerald/matlab_engine/*.p`: they are snapshots.
-- The MATLAB engine (`emerald/matlab_engine/*.m`) is the numerical core; Python is the front-end.
+- The numerical core is `emerald/engine_py` (pure Python). The MATLAB engine it was ported from was removed on
+  2026-12-03 (in earlier commits of this repository); section 5 still describes its `.m` files, whose names and behaviour the
+  engine_py functions keep, and their outputs are frozen in tests/reference.
 - Regression data for the engine and the front-end live in `tests/` (see `tests/README.md`).
   Run them after any change to physics code.
 - Band structures (section 3.7): `Multilayer.bands2D` (corrected Python solver by default, or the literal
@@ -41,20 +43,14 @@ src/
     __init__.py                exports Multilayer
     functions.py               compatibility facade (since 2026-12-02): re-exports the modules below, so
                                `from emerald.functions import *` gives the same names as before
-    config.py                  config.yml / config.default.yml, optional PostgreSQL connection
     utils.py                   generic helpers (get_alias, casts, run-length encoding, extrema)
     materials.py               YAML / CSV / QE .dat / refractiveindex.info loaders, layers, prepare_epsilon
-    matlab_bridge.py           lazy MATLAB engine `eng`, to_matlab_polarization
     plotting.py                plot_field, get_bloch_k, colour cycle (set at import), tick formatter
-    remote.py                  remote band-job helpers (job id over ssh, database log)
     constants.py               physical constants: EV_TO_K0, HBAR_EVS, NM, DEG, ...
     emt.py                     effective_permittivity: the one EMT formula (bloch, Multilayer)
     bloch.py                   periodic-cell optics: bloch_half_trace, bloch_kz, hyperbolic_bands, mode masks
     multilayer.py              class Multilayer: the user-facing API (RTA, ellipsometry, fields, EMT, bands)
-    bandplot.py                stand-alone script that plots out.mat of a remote band job
-    templates/                 job.txt, script.m of the remote band job
     config.default.yml         DB settings (use_database: false); copy to config.yml to override
-    matlab_engine/             MATLAB numerical engine (RCWA / S-matrix, field maps, bands)
     *.bak, *.before-*, bak/    LEGACY snapshots: ignore
   examples/                    tutorials (ipynb), TaC/SiC and Ag/SiC thermal runs, data CSVs
   tests/                       regression references (engine-level .mat + EMERALD-level YAML/CSV)
@@ -80,8 +76,8 @@ MATLAB R2025b). `pyproject.toml` lists the Python deps; `matlab.engine` must mat
                               |
         per calculation:  functions.prepare_epsilon(materials, energy_grid)   (interpolate on the grid)
                               |
-                              v   emerald/engine.py: backend 'matlab' (module-level lazy `eng`, MATLAB
-                              v   started on first use) or 'python' (emerald/engine_py, RTA/SpecularAmplitudes)
+                              v   emerald/engine.py -> emerald/engine_py (Python ports of the former .m files
+                              v   below, same names; fast vectorized RTA / SpecularAmplitudes)
    ┌─────────────────────────────────────────────────────────────────────────────────────┐
    │ RTA.m  ─┬─ lookup_epsilon, SMatrix(─ precompute_indices, fourier1D_multi, get_epsconv,│
    │         │                      layerMatrix, star2, getf), boundarySMatrix, star2,     │
@@ -136,7 +132,7 @@ type 1 = dispersive (tabulated), type 2 = constant.
 
 **materials_data** (output of `prepare_epsilon`): same keys, every material resolved on the
 requested energy grid (`energy`, `epsx`, `epsz` all of length Nw). This is exactly what the
-MATLAB engine receives (`materials.(key).epsx(j)` = value at `energy(j)`, see `lookup_epsilon.m`).
+engine receives (`materials[key]['epsx'][j]` = value at `energy[j]`, see engine_py `lookup_epsilon`).
 
 ---
 
@@ -144,15 +140,15 @@ MATLAB engine receives (`materials.(key).epsx(j)` = value at `energy(j)`, see `l
 
 ### 3.1 Far-field spectra vs energy — ACTIVE
 `Multilayer(file, name).rta_energy(energy, params, theta | kx, emt)`
--> `prepare_epsilon` -> [`emt`] -> `eng.RTA` -> dict (R, T, A, rAll, rp/rs).
+-> `prepare_epsilon` -> [`emt`] -> `engine.RTA` -> dict (R, T, A, rAll, rp/rs).
 Used by: `examples/tutorial1.ipynb`, `tutorial2.ipynb`, `tut6.ipynb`.
 
 ### 3.2 Far-field spectra vs angle — ACTIVE
-`Multilayer.rta_angles(angles, energy, params, emt)` -> `eng.RTA` with a constant energy array.
+`Multilayer.rta_angles(angles, energy, params, emt)` -> `engine.RTA` with a constant energy array.
 Used by: `tutorial1.ipynb`.
 
 ### 3.3 Ellipsometry — ACTIVE (recent, no example notebook yet)
-`Multilayer.ellipsometry(energy, params, theta | kx)` -> `eng.SpecularAmplitudes` -> Psi, Delta,
+`Multilayer.ellipsometry(energy, params, theta | kx)` -> `engine.SpecularAmplitudes` -> Psi, Delta,
 pseudo-dielectric function (post-processing in Python). Non-grating stacks only.
 
 ### 3.4 Field maps — ACTIVE
@@ -174,16 +170,12 @@ rta_angles / fields). Used by: `block2_figures.ipynb`.
   coefficients, Li rules, Bloch mode = forward, first Brillouin zone, least decaying; converges to
   `bloch.bloch_kz`), `n_jobs`. `method='literal'`: `engine.bands2D_main` (bands2D_main.m or its Python port,
   `params['backend']`), with the original behaviour and bugs (tests/README.md issue 11).
-  Returns kz (Nk, Nw), kz_norm, atl (Nw, Nk, the layout of bandplot.py / tutorial2), [field], [G].
+  Returns kz (Nk, Nw), kz_norm, atl (Nw, Nk, the layout of the tutorial2 plots), [field], [G].
 - `Multilayer.bands1D(P, Q, path, eps1, eps2, backend)`: real bands along a k-path (bands1D.m or port).
 - `Multilayer.bands2Dz`: alias of bands2D(method='literal') returning (atl, field, G) (it used to call the
   missing bands2Dbis.m).
-- `Multilayer.bands2D_remote` (tutorial2): `bands2D_prepare` saves the inputs (`eng.bands2D_prepare`, layers
-  with epsB filled for bands2D_main), then scp + sbatch to an HPC host (default `ly2`) of
-  `emerald/templates/job.txt`, `emerald/templates/script.m` (in the repo since 2026-12-02; the old copies used the
-  Italian variable names dati_epsilon/strati and no longer matched bands2D_prepare) and `bandplot.py`.
-  Not needed any more for typical grids: bands2D runs locally (100 x 100, Q = 80, TM: ~4 min with n_jobs = 6).
-- `bandplot.py`: script run on the remote host to plot `out.mat`.
+- The remote HPC workflow (bands2D_prepare / bands2D_remote, SLURM templates, bandplot.py, job database) was
+  removed with the MATLAB engine on 2026-12-03: bands2D runs locally (100 x 100, Q = 80, TM: ~4 min, n_jobs = 6).
 
 ---
 
@@ -196,11 +188,9 @@ titles); `functions.py` only re-exports them (plus numpy / pandas / matplotlib a
 `conversion_factor`, `nm`, `deg`) for old notebooks and scripts. Package code imports the modules
 directly (multilayer.py no longer uses `import *`).
 
-**Import-time side effects**: `config.py` loads `config.yml` (or `config.default.yml`), imports `psycopg2`
-and connects to PostgreSQL only if `use_database: true` (`config.conn`, else None); `matlab_bridge.py`
-creates `eng = _LazyMatlabEngine()`, which starts MATLAB (~8 s) and adds `matlab_engine/` to its path on
-the first `eng.*` call; `plotting.py` sets the colour cycle (`plt.rcParams`) and `formatter`.
-`remote.debug_query` used an undefined `sql_repr` (insert_row always failed): defined in remote.py.
+**Import-time side effects**: `plotting.py` sets the colour cycle (`plt.rcParams`) and `formatter`. (config.py,
+matlab_bridge.py and remote.py, with the config file, the optional database and the lazy MATLAB engine `eng`, were
+removed with the MATLAB engine on 2026-12-03.)
 
 #### Input parsing and material resolution (materials.py; helpers in utils.py)
 
@@ -239,14 +229,6 @@ the first `eng.*` call; `plotting.py` sets the colour cycle (`plt.rcParams`) and
 | `plot_field(fields, key, absolute, xp, filename, params)` | ACTIVE | plots Hy/Ex/Ez/Sz along z with shaded layers | Multilayer.fields with `params['plot']` |
 | `my_formatter(x, pos)` / module `formatter` | ACTIVE (plots) | tick formatter | rta_energy plot option `'f'` |
 
-#### Database / remote-job helpers (band workflow)
-
-| function | status | what it does | used by |
-|---|---|---|---|
-| `insert_row(data)` | OPTIONAL | INSERT into `jobs` table, returns id | bands2D_remote (if use_database) |
-| `debug_query(query, params)` | INTERNAL | query string for logging | insert_row |
-| `remote_job_id(host)` | OPTIONAL (bands) | ssh: read/increment `id.txt` counter on the remote host | bands2D_remote |
-
 #### LEGACY / unused
 Removed 2026-12-02 (en2wl, generate_points, epsilon_dbmat, determine_type, get_epsilon_value, load_layers): see git history.
 
@@ -267,9 +249,9 @@ Common `params` keys: `periods` (alias `periodi`), `eps_in`, `eps_out` (required
 
 | method | status | inputs | outputs | calls | used by |
 |---|---|---|---|---|---|
-| `rta_energy(energy, energy_index, params, theta=0, kx=0, emt=False)` | ACTIVE | energy [eV] array; fixed `theta` [deg] (kpar = k0 sqrt(eps_in) sin theta) or fixed `kx` [1/m] | dict: `R`, `T` (Nw), `Al` (Nw x Nlayers, only last column = 1-R-T), `A`=`Atot`, `s` (sign of prod Re epsz of interior B materials), `energy`, `rAll` {rx, ry, rz: Nw x Nh [x Npol], kx}, `rp` and/or `rs` (complex specular r) | prepare_epsilon, emt, to_matlab_polarization, **eng.RTA** (nargout 6) | tutorials, thermo.reflection_coefficients |
-| `rta_angles(angles, energy, params, emt=False)` | ACTIVE | angles [deg], single energy | dict: `R`, `T`, `A` (Nangles x Nlayers), `Atot`, `angles`, `s` | prepare_epsilon, emt, **eng.RTA** (nargout 4) | tutorial1 |
-| `ellipsometry(energy, energy_index, params, theta=0, kx=0)` | ACTIVE | as rta_energy; non-grating stacks only; exp(-i w t): rho = r_p/r_s from engine.to_fresnel_convention, <eps> with eps2 > 0 for absorbing samples (fixed 2026-12-03) | dict: `Psi_deg`, `Delta_deg`, `rho`, `eps1`, `eps2`, `eps_pseudo`, `theta0_deg`, `energy` | prepare_epsilon, **eng.SpecularAmplitudes** | — (new) |
+| `rta_energy(energy, energy_index, params, theta=0, kx=0, emt=False)` | ACTIVE | energy [eV] array; fixed `theta` [deg] (kpar = k0 sqrt(eps_in) sin theta) or fixed `kx` [1/m] | dict: `R`, `T` (Nw), `Al` (Nw x Nlayers, only last column = 1-R-T), `A`=`Atot`, `s` (sign of prod Re epsz of interior B materials), `energy`, `rAll` {rx, ry, rz: Nw x Nh [x Npol], kx}, `rp` and/or `rs` (complex specular r) | prepare_epsilon, emt, to_matlab_polarization, **engine.RTA** (nargout 6) | tutorials, thermo.reflection_coefficients |
+| `rta_angles(angles, energy, params, emt=False)` | ACTIVE | angles [deg], single energy | dict: `R`, `T`, `A` (Nangles x Nlayers), `Atot`, `angles`, `s` | prepare_epsilon, emt, **engine.RTA** (nargout 4) | tutorial1 |
+| `ellipsometry(energy, energy_index, params, theta=0, kx=0)` | ACTIVE | as rta_energy; non-grating stacks only; exp(-i w t): rho = r_p/r_s from engine.to_fresnel_convention, <eps> with eps2 > 0 for absorbing samples (fixed 2026-12-03) | dict: `Psi_deg`, `Delta_deg`, `rho`, `eps1`, `eps2`, `eps_pseudo`, `theta0_deg`, `energy` | prepare_epsilon, **engine.SpecularAmplitudes** | — (new) |
 | `fields(energy, theta=0, nx=80, nz=80, kx=None, params, absolute=False, symmetry=True, emt=False)` | ACTIVE | single energy; `kx` overrides `theta`; `extL_coeff`/`extL_dist` set the half-space thickness shown | dict: `x`, `z`, `Hy`, `Ex`, `Ez` (nx x nz), `Sz` (nz), `layers` {thicknesses, types (0/1/2/3=grating), eps}, [`kb`] | prepare_epsilon, emt, **engine.stackFieldsTM**, itself (with -kx, symmetry), get_bloch_k, plot_field | tutorial1, tutorial2 |
 | `emt_epsilon(energy)` | ACTIVE | energy | DataFrame energy, epsx (arithmetic mean), epsz (harmonic mean) of the interior cell | prepare_epsilon, get_thicknesses | emt, emt_type, block2 |
 | `emt_type(energy)` | ACTIVE | energy | (types array 0 ordinary / 1 type I / 2 type II / 3 metallic, eps_eff DataFrame) | emt_epsilon | emt_bar |
@@ -282,8 +264,6 @@ Common `params` keys: `periods` (alias `periodi`), `eps_in`, `eps_out` (required
 | `bands1D(P, Q, path, eps1, eps2, backend=None)` | ACTIVE (bands) | k-path (steps, 2) in units of 2pi/period | {'energy' (steps, 3N) eV, 'pbn' (0-based)} | engine.bands1D | — |
 | `bands2D(energy, kx, params)` | ACTIVE (bands) | params Q, pol, method ('corrected'/'literal'), field, n_jobs, [P, Lambda, f, backend] | dict kz (Nk, Nw), kz_norm, atl (Nw, Nk), energy, kx, Lz, [field, G, Gz] | prepare_epsilon, engine_py.bands.bloch_bands or engine.bands2D_main | bands2Dz |
 | `bands2Dz(energy, kx, params, only_save, file)` | ACTIVE (alias) | as bands2D literal | (atl, field, G) | bands2D | — |
-| `bands2D_prepare(energy, kx, params, file)` | ACTIVE (bands) | energy, kx, params (f, Lambda, P, Q, jobid) | path of saved .mat | prepare_epsilon, _literal_band_layers, eng.bands2D_prepare | bands2D_remote |
-| `bands2D_remote(energy, kx, params)` | OPTIONAL (bands, HPC; templates in emerald/templates) | params host (default `ly2`), partition, ... | jobid | remote_job_id, bands2D_prepare, ssh/scp/sbatch, insert_row | tutorial2 |
 | commented `emt3`, `emt_energy`, `emt_angle`, `emt_bars` | LEGACY | dead code in comments | | | |
 
 ### 4.3 `emerald/bloch.py`
@@ -297,9 +277,11 @@ band; lossless by default). Lengths in nm, values < 1e-3 nm rejected (`_nm_to_m`
 | file | status | notes |
 |---|---|---|
 | `emerald/__init__.py` | ACTIVE | `from .multilayer import Multilayer`; `__version__ = "1.3.0"` (same as pyproject.toml) |
-| `emerald/bandplot.py` | OPTIONAL (remote band workflow) | scripts: load `out.mat` (atl, kx, energy, Lx, jobid) and plot |
 
-## 5. MATLAB engine reference (`emerald/matlab_engine`)
+## 5. Former MATLAB engine reference (`emerald/matlab_engine`, removed 2026-12-03)
+
+The `.m` files below are in earlier commits of this repository. engine_py keeps their names, arguments and behaviour
+(5.4), and their outputs are frozen in tests/reference. Statuses refer to the time of removal.
 
 Entry points called from Python: `RTA`, `SpecularAmplitudes`, `stackFieldsTM`
 (+ band functions). Everything else is internal.
@@ -326,7 +308,6 @@ Entry points called from Python: `RTA`, `SpecularAmplitudes`, `stackFieldsTM`
 
 | file | status | notes |
 |---|---|---|
-| `bands2D_prepare.m` | ACTIVE (bands) | `save(file)` of the inputs; called by Multilayer.bands2D_prepare |
 | `bands2D_main.m` | ACTIVE (literal reference) | `(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q)` -> `[atl, field, G]`; `parfor` over kx, `eig(matD(...))` per energy; profile = epsB.z of the first two layers (fourier1D_multi, 4000 samples), k0 = E * 5067730; atl = sort_vector's pick (tests/README.md issue 11: may be an unphysical TE mode) |
 | `matD.m` | ACTIVE (literal reference) | 4N x 4N eigenproblem [Ex; Ey; Hx; Hy]; TM block correct (Laurent inv([[eps]]) for eps_z), TE block wrong (`1j*eps - Kx^2`) |
 | `sort_vector.m` | ACTIVE (literal reference) | sorts by real part, returns the upper half and the index of its first element |
@@ -348,7 +329,7 @@ bands2D_v2.m, periodMultiplyer.m (its period-doubling logic lives in engine_py/f
 | `engine_py/fast.py` | ACTIVE (default `method='fast'`) | vectorized engine: all points at once, closed-form diagonal S-matrices for homogeneous layers and half spaces (W = I), batched eig/solve for gratings, period doubling (periodMultiplyer logic). Agrees with the literal port to <= 3e-12; `method='literal'` keeps the line-by-line port as reference |
 | `engine_py/parallel.py` | ACTIVE | `n_jobs` keyword of RTA / SpecularAmplitudes: chunks of energy points on a persistent process pool, BLAS 1 thread per worker, bit-identical results |
 | `engine_py/grid.py` | ACTIVE | `rta_grid(..., energy, kx, ...)`: (Nk, Nw) grid in one RTA call (near-field-like workload) |
-| `emerald/engine.py` | ACTIVE | adapter `RTA(..., nargout, backend, n_jobs)`, `SpecularAmplitudes(...)`, `stackFieldsTM(..., backend)`, `stackFieldsTE(...)`: backend from argument / `EMERALD_BACKEND` / config `backend` / 'matlab'; Python results shaped like matlab.engine output. Called by Multilayer.rta_energy, rta_angles, ellipsometry (params['backend'], params['n_jobs']) and Multilayer.fields (params['backend']) |
+| `emerald/engine.py` | ACTIVE | adapter `RTA(..., nargout, backend, n_jobs)`, `SpecularAmplitudes(...)`, `stackFieldsTM/TE(...)`, `bands2D_main`, `bands1D`, `to_fresnel_convention`: engine_py only (backend None / 'python'; 'matlab' raises since 2026-12-03); results shaped like the former matlab.engine output. Called by Multilayer.rta_energy, rta_angles, ellipsometry (params['backend'], params['n_jobs']) and Multilayer.fields (params['backend']) |
 
 `Multilayer.rta_grid(energy, kx, params, emt)`: whole (kx, energy) grid through engine_py.rta_grid
 (Python backend), the (kx, energy) workload of near-field reflection coefficients.

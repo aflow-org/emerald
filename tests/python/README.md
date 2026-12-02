@@ -9,8 +9,8 @@ EMERALD_BACKEND=python .venv/bin/python tests/emerald_cases/run_cases.py --out /
 .venv/bin/python tests/python/compare_emerald_cases.py /tmp/py   # vs tests/emerald_cases/reference
 ```
 
-CI: `.github/workflows/tests.yml` runs pyflakes and these tests on every push (Python engine only;
-the tests that need matlab.engine are skipped there).
+CI: `.github/workflows/tests.yml` runs pyflakes and these tests on every push. The MATLAB engine was removed
+on 2026-12-03: `--matlab-local DIR` of the report / benchmark only reads outputs saved earlier.
 
 | file | content |
 |---|---|

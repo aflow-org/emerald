@@ -11,20 +11,15 @@
 # loads a multilayer structure from a YAML file and computes optical spectra (RTA),
 # electromagnetic field profiles, and the photonic bandstructures.
 
-import os
-import subprocess
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from .config import USE_DATABASE
 from .emt import effective_permittivity
 from .constants import DEG as deg, EV_TO_K0 as conversion_factor
 from .materials import load_predefined, load_structure_layers, prepare_epsilon, read_yaml
-from .matlab_bridge import eng
 from .plotting import formatter, get_bloch_k, plot_field
-from .remote import insert_row, remote_job_id
 from .utils import ensure_array, get_alias, run_length_encode
 from . import engine
 
@@ -38,7 +33,6 @@ def kpar_from_angle(k0, eps_incidence, theta_deg):
     stackFieldsCore.m (fields).
     """
     return k0 * np.sqrt(eps_incidence) * np.sin(np.asarray(theta_deg) * deg)
-import tempfile
 import warnings
 
 
@@ -258,7 +252,7 @@ class Multilayer:
 
         self.periods = get_alias(params, 'periods', 'periodi', default=1)
         params.setdefault('halfnpw', 0)
-        # raw value: the engine adapter converts it for MATLAB (to_matlab_polarization)
+        # raw value: string, numeric angle or Jones vector (engine._python_polarization)
         polarization = get_alias(params, 'polarization', 'polarizzazione', default='TM')
         Lambda = float(params.get('Lambda', self.Lambda))
         if energy_index is not None:
@@ -291,8 +285,7 @@ class Multilayer:
         # polarization state that was actually solved (see resolve_polarization()
         # in RTA.m). This is where the complex specular r_TE/r_TM coefficients
         # (rs / rp of the result, engine convention: see engine.to_fresnel_convention) come from.
-        # engine.RTA runs RTA.m (backend 'matlab', default) or emerald/engine_py
-        # (backend 'python'): params['backend'] or EMERALD_BACKEND; params['n_jobs']
+        # engine.RTA runs emerald/engine_py (the MATLAB engine was removed on 2026-12-03); params['n_jobs']
         # sets the worker processes of the Python engine.
         [R, T, A2, signs, SGlobal, rAll] = engine.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy, kpar,
@@ -739,130 +732,3 @@ class Multilayer:
         params = dict(params or {}, method='literal', field=True)
         r = self.bands2D(energy, kx, params)
         return r['atl'], r['field'], r['G']
-
-    def bands2D_prepare(self, energy, kx, params=None, file=None):
-        """Save the inputs for a 2D band-structure calculation to a .mat file, without running it."""
-        if params is None:
-            params = {}
-
-        epsilon_data = prepare_epsilon(self.layers_config['materials'], energy)
-        jobid = params.get('jobid', '')
-        if file is None and params.get('file') is not None:
-            file = params.get('file')
-        # create a temporary file if none was specified
-        if file is None:
-            temp_file = tempfile.NamedTemporaryFile(
-                suffix=".mat",
-                delete=False
-            )
-
-            file = temp_file.name
-            temp_file.close()
-
-        P = params.get('P', 0)
-        Q = params.get('Q', 0)
-        eng.bands2D_prepare(file, energy, kx, epsilon_data, self._literal_band_layers(),
-                            float(params.get('f', 0.5)),
-                            float(params.get('Lambda')), float(self.period_thickness * 1e-9),
-                            float(P), float(Q), str(jobid), nargout=1
-                            )
-
-        return file
-
-    def bands2D_remote(self, energy, kx, params=None):
-        """Submit a 2D band-structure calculation as a batch job on a remote host."""
-        if params is None:
-            params = {}
-
-        pkg = os.path.dirname(os.path.abspath(__file__))
-        with open(os.path.join(pkg, "templates", "job.txt")) as f:
-            job_template = f.read()
-
-        host = params.get("host", "ly2")
-        jobid = remote_job_id(host)
-        params['jobid'] = jobid
-        path = f"bande/jobs/{jobid}"
-        inputfile = self.bands2D_prepare(energy, kx, params)
-
-        subprocess.run(
-            ["ssh", host, f"mkdir -p {path}"],
-            check=True, timeout=9,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
-
-        job_content = job_template.format(
-            id=str(jobid), timeout=9,
-            partition=params['partition']
-        )
-
-        with tempfile.NamedTemporaryFile(
-                mode="w",
-                delete=False
-        ) as tmp:
-
-            tmp.write(job_content)
-            jobfile = tmp.name
-
-        try:
-            subprocess.run(
-                ["scp",
-                 os.path.join(pkg, "bandplot.py"),
-                 f"{host}:{path}"],
-                check=True, timeout=9,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-
-            subprocess.run(
-                ["scp",
-                 inputfile,
-                 f"{host}:{path}/in.mat"],
-                check=True, timeout=9,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-
-            subprocess.run(
-                ["scp",
-                 os.path.join(pkg, "templates", "script.m"),
-                 f"{host}:{path}/script.m"],
-                check=True, timeout=9,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-
-            subprocess.run(
-                ["scp",
-                 jobfile,
-                 f"{host}:{path}/job.j"],
-                check=True, timeout=9,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-
-        finally:
-            os.remove(jobfile)
-            os.remove(inputfile)
-
-        cmd = f"""
-        cd {path}
-        sbatch job.j
-        """
-
-        subprocess.run(
-            ["ssh", host, cmd],
-            check=True, timeout=9,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL
-        )
-
-        if USE_DATABASE:
-            lx = params['Lambda'] * 1e9
-            lz = self.period_thickness
-            data = {'id': jobid, 'computer': host, 'system': self.system_name, 'filename': self.filepath,
-                    'Q': params.get('Q', 0), 'P': params.get('P', 0),
-                    'lx': lx, 'lz': lz, 'steps_energy': len(energy), 'steps_kx': len(kx),
-                    'energy_min': energy[0], 'energy_max': energy[-1], 'kx_max': max(kx)}
-            insert_row(data)
-        return jobid

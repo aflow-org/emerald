@@ -30,19 +30,11 @@ dependencies = [
     "pandas",
     "PyYAML",
     "mplcursors",
-    "psycopg2-binary",
     "refractiveindex",
 ]
 
-# MATLAB engine backend (optional): pip install -e ".[matlab]".
-# matlabengine must match the installed MATLAB release (R2024a -> 24.1.*, R2025b -> 25.2.*)
-# and requires MATLAB on the machine; pin it if pip picks a newer one:
-#   pip install -e . "matlabengine==24.1.*"
-# Without it EMERALD runs with the Python engine (params['backend'] = 'python' or
-# EMERALD_BACKEND=python), band structures included.
 # Tests: pip install -e ".[test]"; python -m pytest tests/python (see tests/python/README.md).
 [project.optional-dependencies]
-matlab = ["matlabengine"]
 test = ["pytest", "pyflakes", "threadpoolctl"]
 
 [project.urls]
@@ -56,9 +48,3 @@ include-package-data = true
 where = ["."]
 include = ["emerald*"]
 
-[tool.setuptools.package-data]
-emerald = [
-    "*.yml",
-    "matlab_engine/*.m",
-    "templates/*"
-]

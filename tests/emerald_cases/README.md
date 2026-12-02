@@ -11,22 +11,22 @@ emerald_cases/
   cases.yml                      one entry per case: method, system, energy/angle/kx, params
   run_cases.py                   runs the cases -> reference/<name>.npz + run_info.json
   compare_with_engine_refs.py    cross-check against tests/reference (engine-level)
-  reference/                     outputs of the current MATLAB-backed EMERALD
+  reference/                     outputs of EMERALD with the former MATLAB backend (frozen)
 ```
 
-Run (Python env with matlab.engine, e.g. the `mp` conda env):
+Run and compare with the frozen references (they were produced with the former MATLAB backend: do not
+overwrite them, always pass `--out`):
 
 ```bash
-python tests/emerald_cases/run_cases.py                    # regenerate reference/
-python tests/emerald_cases/run_cases.py --out /tmp/new     # run, e.g. with the Python backend, and compare
+python tests/emerald_cases/run_cases.py --out /tmp/new
+python tests/python/compare_emerald_cases.py /tmp/new
 ```
 
 Methods covered: `Multilayer.rta_energy`, `rta_angles`, `ellipsometry`, `fields`
 (TM only: TE fields are not exposed by the front-end). Band structures are tested at engine level (tests/reference bands*).
 
 Each `.npz` holds every numeric entry of the returned result (nested keys joined with
-`/`, e.g. `rAll/rx`, `r/0`) plus `_elapsed` (wall time in s, MATLAB engine already
-running; engine start-up time is in `run_info.json`).
+`/`, e.g. `rAll/rx`, `r/0`) plus `_elapsed` (wall time in s; import time in `run_info.json`).
 
 Cross-check with the engine-level references (regenerated 2026-12-02): max relative
 difference <= 3e-14 (2.3e-12 for gratings), since the front-end and the engine share the

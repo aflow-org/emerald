@@ -189,11 +189,9 @@ def test_SMatrix_multi_k0():
     np.testing.assert_array_equal(S2[:, :, 0], S0)
 
 
-@pytest.mark.parametrize("pol", [30, np.int64(30), np.array(30), 30.0])
-def test_to_matlab_polarization(pol):
-    # a numeric angle must reach RTA.m as a double (tests/README.md issue 5)
-    pytest.importorskip("matlab")
-    from emerald.functions import to_matlab_polarization
-    out = to_matlab_polarization(pol)
-    assert type(out) is float and out == 30.0
-    assert to_matlab_polarization("TM") == "TM"
+def test_engine_rejects_matlab_backend():
+    # the MATLAB engine was removed on 2026-12-03: a clear error instead of a missing-module failure
+    from emerald import engine
+    assert engine.get_backend(None) == 'python'
+    with pytest.raises(ValueError, match='removed'):
+        engine.get_backend('matlab')

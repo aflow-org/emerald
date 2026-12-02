@@ -9,7 +9,7 @@ Repository: https://github.com/aflow-org/emerald · License: GPL-3.0-or-later
 
 ## 1. Overview
 
-AFLOW-EMERALD is a Python/MATLAB framework for simulating electromagnetic wave propagation in layered (multilayer) materials and periodically structured metamaterials. The code implements two complementary formalisms:
+AFLOW-EMERALD is a Python framework for simulating electromagnetic wave propagation in layered (multilayer) materials and periodically structured metamaterials. The code implements two complementary formalisms:
 
 - **Scattering-Matrix Method (SMM)**, for finite stacks: computes optical spectra (reflectance, transmittance, absorbance) and electromagnetic field distributions.
 - **Plane-Wave Expansion (PWE)**, for infinite periodic media: computes photonic bandstructures (Bloch modes), 
@@ -17,14 +17,13 @@ AFLOW-EMERALD is a Python/MATLAB framework for simulating electromagnetic wave p
 
 Optical simulations are grounded on the electronic/optical properties of the constituent materials, which can come from experimental measurements, literature data, or *ab initio* calculations (e.g. Quantum ESPRESSO output).
 
-The entire Python application logic lives in a single module, `multilayer.py`, which defines the `Multilayer` class together with a set of supporting auxiliary functions (in `functions.py`). Computationally intensive tasks are delegated to a vectorized MATLAB engine, invoked through `matlab.engine`.
+The entire Python application logic lives in a single module, `multilayer.py`, which defines the `Multilayer` class together with a set of supporting auxiliary functions (in `functions.py`). Computationally intensive tasks run in the package's own vectorized NumPy/SciPy engine (`emerald/engine_py`).
 
 ### 1.1 Requirements
 
 | Component | Version |
 |---|---|
 | Python | ≥ 3.9 |
-| MATLAB| R2024a |
 | numpy | 2.1 |
 | scipy | 1.14 |
 | matplotlib | 3.9 |
@@ -43,11 +42,7 @@ emerald/
 ├── plotting.py, utils.py # field plots, small helpers
 ├── functions.py          # compatibility module: re-exports the helpers above (`from emerald.functions import *`)
 ├── bloch.py, emt.py      # periodic-cell optics (Bloch k_z, EMT)
-├── engine.py, engine_py/ # engine adapter (backend 'matlab' or 'python') and the Python engine
-├── bandplot.py           # plot of a remote bandstructure job (out.mat)
-├── templates/            # SLURM job and MATLAB script of bands2D_remote
-├── config.yml / config.default.yml   # runtime configuration (DB, email)
-├── matlab_engine/         # MATLAB routines (RTA, fields, bands, etc.)
+├── engine.py, engine_py/ # engine adapter and the numerical engine (RCWA / S-matrix, fields, bands)
 └── <name>.yaml            # user-provided multilayer structure configuration file
 ```
 
@@ -218,16 +213,14 @@ Returns a dictionary with `x`, `z`, `Hy`, `Ex`, `Ez`, `Sz`, `layers` (thicknesse
 Computes the **complex band structure** k_z(E, kx) of the periodic cell (interior layers) by plane waves.
 `params`: `Q` (harmonics -Q..Q, default 20), `pol` (`'TM'`/`'TE'`), `method` (`'corrected'`, default: Python
 solver for any number of uniaxial layers, TM and TE separated; `'literal'`: the original `bands2D_main.m`
-behaviour on the MATLAB or Python backend, with `P`, `Lambda`, `f`), `field`, `n_jobs`. Returns a dict with `kz`
-(Nk × Nw, 1/m), `kz_norm` = k_z/(2π/Lz), `atl` (Nw × Nk, layout of the plots of `bandplot.py`), `energy`, `kx`,
+behaviour, with `P`, `Lambda`, `f`), `field`, `n_jobs`. Returns a dict with `kz`
+(Nk × Nw, 1/m), `kz_norm` = k_z/(2π/Lz), `atl` (Nw × Nk, energy along rows, as in the tutorial plots), `energy`, `kx`,
 `Lz` (nm), and optionally `field` (H_y or E_y harmonics). `bands2Dz` is kept as an alias of the literal method
 returning `(atl, field, G)`.
 
 Related methods:
 
 - `bands1D(P, Q, path, eps1, eps2, backend=None)`: real bands along a path in *k*-space.
-- `bands2D_prepare(energy, kx, params=None, file=None)`: saves the inputs for a 2D bandstructure calculation to a `.mat` file, without running it (useful for deferred/remote jobs).
-- `bands2D_remote(energy, kx, params=None)`: submits the calculation as a batch job (SLURM, via `sbatch`) on a remote host over SSH, optionally logging the job to a database (if `USE_DATABASE=True` in `config.yml`).
 
 
 ### 4.3 Auxiliary methods
@@ -312,10 +305,11 @@ res["kz"]        # (Nk, Nw) complex Bloch k_z [1/m]; res["atl"] = k_z / (2 pi / 
 
 ## 7. Developer notes
 
-- All Python functionalities delegate the heavy numerical calculations to vectorized MATLAB routines (`matlab_engine/*.m`), invoked via `matlab.engine.start_matlab()`; the MATLAB engine is started once, when the `functions.py` module is imported.
-- The database connection that can be configured in configuration file (`psycopg2`, enabled via `use_database: true` in 
-  `config.yml`) is 
-  only used for tracking remote bandstructure jobs (`bands2D_remote`) and is not required for standard usage of the package.
+- The numerical engine is `emerald/engine_py` (pure NumPy/SciPy): RTA / SpecularAmplitudes (vectorized, closed forms
+  for homogeneous layers, period doubling), the field solver and the band solvers. It was ported from the former
+  MATLAB engine (removed in December 2026) and is tested against its frozen outputs (`tests/reference`) and against
+  analytic results; see `tests/README.md`.
+- `n_jobs` in `params` splits a calculation over worker processes (useful for gratings and band maps).
 
 ---
 

@@ -13,7 +13,7 @@
 
 ## What is AFLOW-EMERALD?
 
-AFLOW-EMERALD is an open-source, modular Python/MATLAB framework for the quantitative simulation of **electromagnetic wave propagation in layered and periodically structured (meta)materials**. 
+AFLOW-EMERALD is an open-source, modular Python framework for the quantitative simulation of **electromagnetic wave propagation in layered and periodically structured (meta)materials**. 
 Starting from the dielectric response of the constituent materials — measured, from the literature, or 
 computed *ab initio* — EMERALD combines a numerically stable **scattering-matrix method (SMM)** and  **rigorous 
 coupled-wave analysis (RCWA)** for
@@ -31,7 +31,7 @@ AFLOW-EMERALD is part of the [AFLOW](https://aflow.org) ecosystem for computatio
 | **Effective medium theory**         | Parallel/perpendicular effective permittivity and hyperbolic-type classification (isotropic, type-I, type-II) vs. energy or angle |
 | **Supported data input**            | Numerical (real/complex) dielectric constants, CSV datasets, Quantum ESPRESSO `epsilon.x` output, refractiveindex.info database lookups |
 | **Structured couplers**             | Laterally patterned (grating) layers enabling momentum matching between free-space radiation and the layered structure |
-| **Remote/batch execution**          | SLURM job submission for large 2D bandstructure calculations on remote HPC hosts, with optional job tracking database |
+| **Performance**                     | Vectorized NumPy/SciPy engine (closed forms for homogeneous layers, period doubling), optional process-level parallelism (`n_jobs`) |
 ---
 
 ## Getting Started
@@ -41,29 +41,13 @@ AFLOW-EMERALD is installable as a standard Python package from a local clone of 
 ```bash
 git clone https://github.com/aflow-org/emerald.git
 cd emerald
-pip install .              # Python engine only
-pip install ".[matlab]"    # also the MATLAB engine backend (needs MATLAB installed)
+pip install .              # or: pip install -e ".[test]" for development (pytest, pyflakes)
 ```
 
-This installs also the Python dependencies automatically.
+This installs also the Python dependencies automatically. EMERALD is pure Python (NumPy / SciPy):
+no MATLAB is needed (the MATLAB engine of earlier versions was removed in December 2026; its results are
+kept as regression references in `tests/reference`).
 
-The **MATLAB Engine for Python** (`matlabengine`) is optional. Its version must match the
-installed MATLAB release (R2024a -> `matlabengine==24.1.*`, R2025b -> `25.2.*`); if pip picks
-another one, pin it: `pip install . "matlabengine==24.1.*"`.
-Without it, select the Python engine with `params["backend"] = "python"` or the environment
-variable `EMERALD_BACKEND=python` (the default backend is MATLAB). Band-structure
-calculations still require MATLAB.
-
-If you plan to use the optional database connection used for the automatic
-submission of 2D bandstructure calculations to a remote HPC cluster.
-You can edit config.yml to set the database connection parameters.
-```bash
-cd enerald
-cp config.default.yml config.yml
-vim config.yml
-```
-If you do not need this feature, you can leave 
-the default values.
 
 
 ### Minimal workflow
