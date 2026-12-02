@@ -12,7 +12,20 @@
 # electromagnetic field profiles, and the photonic bandstructures.
 
 from .functions import *
+import contextlib
+import os
 import tempfile
+
+
+@contextlib.contextmanager
+def _working_directory(path):
+    """Temporarily change the current working directory (restored on exit, also on errors)."""
+    previous = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
 
 
 class Multilayer:
@@ -20,6 +33,9 @@ class Multilayer:
     def __init__(self, filepath, structure_name=None, parameters=None):
         """Load a multilayer structure definition from a YAML file and prepare it for calculations."""
         self.filepath = filepath
+        # Relative paths inside the YAML file (prepath, csv files, QE folders) are resolved
+        # with respect to the directory that contains the YAML file, not the caller's cwd.
+        self.base_dir = os.path.dirname(os.path.abspath(filepath))
         self.system_name = structure_name
         self.extL_default = 0.3
         self.periods = None
@@ -41,7 +57,8 @@ class Multilayer:
         # when a calculation actually needs them.
         data = read_yaml(filepath)['data']
         self.data = data
-        layers_config = load_structure_layers(data, structure_name)
+        with _working_directory(self.base_dir):
+            layers_config = load_structure_layers(data, structure_name)
         self.layers_config = layers_config
         self.epsilon_data = layers_config['materials']
         self.energies = 1
@@ -54,7 +71,8 @@ class Multilayer:
 
     def load_predefined(self, predefined):
         """Load preset materials for this structure and cache them on the instance."""
-        self.predefined = load_predefined(predefined)
+        with _working_directory(self.base_dir):
+            self.predefined = load_predefined(predefined)
         self.predefined_list = self.predefined.keys()
         return self
 

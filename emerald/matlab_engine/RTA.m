@@ -1,7 +1,6 @@
 function [R, T, A, signs, SGlobal] = RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers, ...
     energy, kpar, eps_in, eps_out, halfnpw)
 
-save('~/sim/emerald/dati/01.mat')
 nm = 1e-9;
 conversion_factor = 5067730.716; 
 layers = [top_layers repmat(interior_layers, 1, periods) bottom_layers];

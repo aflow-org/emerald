@@ -46,14 +46,20 @@ pip install .
 
 This installs also the Python dependencies automatically.
 
-One dependency cannot be installed via pip: the **MATLAB Engine for Python** (tested with **R2024a**), which is not distributed on PyPI.
-It must be installed from your local MATLAB installation.
+One dependency is not installed automatically: the **MATLAB Engine for Python** (tested with **R2024a** and **R2025b**).
+Its version must match your local MATLAB release, and each engine release supports only a limited range of Python versions
+(see the [MathWorks compatibility table](https://www.mathworks.com/support/requirements/python-compatibility.html)).
+Install the matching version from PyPI, e.g. for MATLAB R2025b (Python ≤ 3.12):
+```bash
+pip install "matlabengine==25.2.*"
+```
+or from your local MATLAB installation (`<matlabroot>/extern/engines/python`).
 
 If you plan to use the optional database connection used for the automatic
 submission of 2D bandstructure calculations to a remote HPC cluster.
 You can edit config.yml to set the database connection parameters.
 ```bash
-cd enerald
+cd emerald
 cp config.default.yml config.yml
 vim config.yml
 ```
@@ -67,10 +73,10 @@ the default values.
 from emerald import Multilayer
 import numpy as np
 
-mat = Multilayer("systems.yaml", "sys1")
+mat = Multilayer("examples/systems.yml", "sys1")
 params={"periods": 5, "eps_in": 1, "eps_out": 1, "plot": "RTA"}
 energy=np.linspace(0, 4, 400)
-result = mat.rta_energy(energy, params)
+result = mat.rta_energy(energy, params=params)
 ```
 
 Every simulation follows the same three steps: instantiate `Multilayer` against a YAML file describing the structure geometry, then call one of the four core functionalities:

@@ -1,5 +1,4 @@
 function [atl, field, G] = bands2D_v2(energy_start,energy_end,epsilon, kx, fillingFactor, Lx, Lz, P, Q, halfnpw)
-save("dati/b4.mat")
 xsteps = length(kx);
 periods=1;
 npoints =  size(epsilon, 1);
