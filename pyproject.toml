@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "emerald"
-version = "1.3.0"
+version = "2.0.0"
 description = "ElectroMagnetic modes EngineeRing in Advanced LayereD materials"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -31,6 +31,7 @@ dependencies = [
     "PyYAML",
     "mplcursors",
     "refractiveindex",
+    "jupyterlab",          # the tutorials in examples/ are notebooks
 ]
 
 # Tests: pip install -e ".[test]"; python -m pytest tests/python (see tests/python/README.md).

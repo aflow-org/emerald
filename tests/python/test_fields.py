@@ -11,12 +11,12 @@
 import numpy as np
 import pytest
 
-import emerald.engine_py as E
+import emerald.enginepy as E
 from emerald import engine
 import importlib
 import refs
 
-core = importlib.import_module('emerald.engine_py.stackFieldsCore')   # module, not function
+core = importlib.import_module('emerald.enginepy.stackFieldsCore')   # module, not function
 CASES = refs.list_cases('fields')
 from emerald.constants import EV_TO_K0 as CF
 

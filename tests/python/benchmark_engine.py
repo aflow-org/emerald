@@ -1,4 +1,4 @@
-"""Benchmark of the Python engine (emerald/engine_py) against the MATLAB timings.
+"""Benchmark of the Python engine (emerald/enginepy) against the MATLAB timings.
 
 Usage:
     python tests/python/benchmark_engine.py [--nrep 5] [--matlab-local DIR] [--scaling]
@@ -41,7 +41,7 @@ def _worker(args):
     import numpy as np
     import refs
     from system_metrics import run_case
-    from emerald.engine_py import parallel
+    from emerald.enginepy import parallel
 
     def timed(fn, nrep):
         fn()                                   # warm-up (imports, pool start-up)
@@ -54,7 +54,7 @@ def _worker(args):
 
     out = {}
     if args.task == 'cases':
-        import emerald.engine_py as E
+        import emerald.enginepy as E
         for name in CASE_LIST(refs):
             case = refs.load_case(name)
             if case['fn'].startswith('stackFields'):
@@ -63,7 +63,7 @@ def _worker(args):
             else:
                 out[name] = timed(lambda: run_case(case, n_jobs=args.n_jobs), args.nrep)
     elif args.task == 'grid':
-        import emerald.engine_py as E
+        import emerald.enginepy as E
         case = refs.load_case('rta_hmm_tacsic_HT_unpol_45')
         kw = case['kwargs']
         k0 = kw['energy'] * EV_TO_K0

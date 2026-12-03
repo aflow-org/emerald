@@ -117,7 +117,7 @@ def bloch_bands(energy, kx, eps_x, eps_z, thicknesses, Q, pol='p', field=False, 
     and with field=True 'field' (Nk, Nw, N): H_y (p) or E_y (s) harmonics h_q of the mode,
     H_y(z) = sum_q h_q exp(i (k_z - Gz_q) z) (eigenvector: unit norm of the full [E; H] vector,
     arbitrary phase).
-    n_jobs: worker processes over the grid points (engine_py.parallel).
+    n_jobs: worker processes over the grid points (enginepy.parallel).
     """
     if pol in ('TM', 'p'):
         pol = 'p'

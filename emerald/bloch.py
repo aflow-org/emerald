@@ -5,9 +5,10 @@
 # http://github.com/aflow-org/emerald/LICENCE.
 #
 # Written by Stefano Campanaro <stefano@campanaro.net>, 2026
-# bloch.py -- optics of an infinite periodic stack of uniaxial layers (transfer matrix): Bloch half-trace,
+# bloch.py -- optics of an infinite periodic stack of uniaxial layers,
 # complex Bloch wavevector, EMT hyperbolic bands, Bloch / hyperbolic mode masks (Biehs et al., APL 102,
-# 131106 (2013)). Lengths in nm. Moved from thermo.py on 2026-12-03.
+# 131106 (2013)). Lengths in nm.
+
 import numpy as np
 
 from .constants import NM, C0 as c0, EV_TO_OMEGA as CONV_OMEGA

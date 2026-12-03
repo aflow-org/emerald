@@ -11,7 +11,7 @@ isotropic with eps = eps_x). Checks independent of the RTA references:
 import numpy as np
 import pytest
 
-import emerald.engine_py as E
+import emerald.enginepy as E
 import refs
 
 from emerald.constants import EV_TO_K0 as CF

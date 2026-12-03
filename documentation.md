@@ -17,7 +17,7 @@ AFLOW-EMERALD is a Python framework for simulating electromagnetic wave propagat
 
 Optical simulations are grounded on the electronic/optical properties of the constituent materials, which can come from experimental measurements, literature data, or *ab initio* calculations (e.g. Quantum ESPRESSO output).
 
-The entire Python application logic lives in a single module, `multilayer.py`, which defines the `Multilayer` class together with a set of supporting auxiliary functions (in `functions.py`). Computationally intensive tasks run in the package's own vectorized NumPy/SciPy engine (`emerald/engine_py`).
+The entire Python application logic lives in a single module, `multilayer.py`, which defines the `Multilayer` class together with a set of supporting auxiliary functions (in `functions.py`). Computationally intensive tasks run in the package's own vectorized NumPy/SciPy engine (`emerald/enginepy`).
 
 ### 1.1 Requirements
 
@@ -42,7 +42,7 @@ emerald/
 ├── plotting.py, utils.py # field plots, small helpers
 ├── functions.py          # compatibility module: re-exports the helpers above (`from emerald.functions import *`)
 ├── bloch.py, emt.py      # periodic-cell optics (Bloch k_z, EMT)
-├── engine.py, engine_py/ # engine adapter and the numerical engine (RCWA / S-matrix, fields, bands)
+├── engine.py, enginepy/ # engine adapter and the numerical engine (RCWA / S-matrix, fields, bands)
 └── <name>.yaml            # user-provided multilayer structure configuration file
 ```
 
@@ -305,7 +305,7 @@ res["kz"]        # (Nk, Nw) complex Bloch k_z [1/m]; res["atl"] = k_z / (2 pi / 
 
 ## 7. Developer notes
 
-- The numerical engine is `emerald/engine_py` (pure NumPy/SciPy): RTA / SpecularAmplitudes (vectorized, closed forms
+- The numerical engine is `emerald/enginepy` (pure NumPy/SciPy): RTA / SpecularAmplitudes (vectorized, closed forms
   for homogeneous layers, period doubling), the field solver and the band solvers. It was ported from the former
   MATLAB engine (removed in December 2026) and is tested against its frozen outputs (`tests/reference`) and against
   analytic results; see `tests/README.md`.

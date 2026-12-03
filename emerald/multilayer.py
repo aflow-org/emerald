@@ -266,7 +266,7 @@ class Multilayer:
         # kpar per energy point (this used to be computed inside RTAen.m): fixed angle unless
         # a fixed kx was requested instead.
         k0 = energy * conversion_factor
-        # theta is the angle in the incidence medium, which for RTA.m / engine_py is eps_out
+        # theta is the angle in the incidence medium, which for RTA.m / enginepy is eps_out
         # (the half space next to the top layers; see SpecularAmplitudes.m).
         kpar = kpar_from_angle(k0, float(params['eps_out']), theta) if kx == 0 else np.full(len(energy), float(kx))
 
@@ -285,7 +285,7 @@ class Multilayer:
         # polarization state that was actually solved (see resolve_polarization()
         # in RTA.m). This is where the complex specular r_TE/r_TM coefficients
         # (rs / rp of the result, engine convention: see engine.to_fresnel_convention) come from.
-        # engine.RTA runs emerald/engine_py (the MATLAB engine was removed on 2026-12-03); params['n_jobs']
+        # engine.RTA runs emerald/enginepy (the MATLAB engine was removed on 2026-12-03); params['n_jobs']
         # sets the worker processes of the Python engine.
         [R, T, A2, signs, SGlobal, rAll] = engine.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy, kpar,
@@ -352,7 +352,7 @@ class Multilayer:
     def rta_grid(self, energy, kx, params=None, emt=False):
         """
         rta_energy() on a whole (kx, energy) grid in one call of the Python engine
-        (emerald/engine_py.rta_grid): same inputs as rta_energy(energy, kx=kx_i, params)
+        (emerald/enginepy.rta_grid): same inputs as rta_energy(energy, kx=kx_i, params)
         for every kx_i, without the Python loop. Python backend only.
 
         params as in rta_energy (eps_in, eps_out, periods, halfnpw, Lambda, polarization),
@@ -362,7 +362,7 @@ class Multilayer:
         'kx_orders' (Nk, Nw, Nh); 'rp' (TM) and/or 'rs' (TE) specular (Nk, Nw), with the
         same polarization rules as rta_energy ('unpolarized' gives both).
         """
-        from . import engine_py
+        from . import enginepy
         if params is None:
             params = {}
         self.periods = get_alias(params, 'periods', 'periodi', default=1)
@@ -376,10 +376,10 @@ class Multilayer:
         if emt:
             emt_key, emt_material, interior_layers = self.emt(energy)
             materials_data[emt_key] = emt_material
-        res = engine_py.rta_grid(Lambda, float(self.periods), materials_data, self.top_layers,
-                                 interior_layers, self.bottom_layers, energy, kx,
-                                 float(params['eps_in']), float(params['eps_out']), halfnpw,
-                                 polarization, n_jobs=params.get('n_jobs', 1))
+        res = enginepy.rta_grid(Lambda, float(self.periods), materials_data, self.top_layers,
+                                interior_layers, self.bottom_layers, energy, kx,
+                                float(params['eps_in']), float(params['eps_out']), halfnpw,
+                                polarization, n_jobs=params.get('n_jobs', 1))
         pol_str = polarization.lower() if isinstance(polarization, str) else None
         if res['rx'].shape[-1] >= 2:
             res['rp'] = res['rx'][..., halfnpw, 0]   # TM
@@ -679,7 +679,7 @@ class Multilayer:
         params:
           Q (default 20)      harmonics -Q..Q along z
           pol ('TM')          'TM'/'p' or 'TE'/'s' (method 'corrected')
-          method              'corrected' (default): engine_py.bands.bloch_bands, any number of homogeneous
+          method              'corrected' (default): enginepy.bands.bloch_bands, any number of homogeneous
                               uniaxial layers, TM/TE separated, Li factorization, k0 = E * EV_TO_K0;
                               'literal': bands2D_main.m behaviour (MATLAB or its Python port, params['backend']):
                               first two layers only (eps_z, isotropic), P, Lambda (lateral period Lx [m]), f
@@ -718,7 +718,7 @@ class Multilayer:
             eps_x.append(np.broadcast_to(np.asarray(m['epsx'], dtype=complex), energy.shape))
             eps_z.append(np.broadcast_to(np.asarray(m['epsz'], dtype=complex), energy.shape))
             thick.append(float(el['thickness']))
-        from .engine_py.bands import bloch_bands
+        from .enginepy.bands import bloch_bands
         r = bloch_bands(energy, kx, eps_x, eps_z, thick, Q, params.get('pol', 'TM'),
                         field=params.get('field', False), n_jobs=params.get('n_jobs', 1))
         out.update(kz=r['kz'], kz_norm=r['kz_norm'], atl=r['kz_norm'].T, Gz=r['Gz'])

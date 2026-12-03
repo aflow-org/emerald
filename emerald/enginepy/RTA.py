@@ -53,7 +53,7 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
     spaces eps_in / eps_out (MATLAB: fixed 1e-3);
     0 is meant for lossless test cases.
     method (Python only): 'fast' (vectorized over points, closed form for homogeneous layers,
-    period doubling: engine_py/fast.py) or 'literal' (line-by-line port of RTA.m, kept as the
+    period doubling: enginepy/fast.py) or 'literal' (line-by-line port of RTA.m, kept as the
     reference implementation). They agree to round-off. SGlobal differs between the two by a
     change of eigenvector basis (the fast path uses W = I).
     """

@@ -73,3 +73,27 @@ sys7:
 sys8:
   1: SiO2 50
   2: TiO2 50
+
+# Ag/TiO2 hyperbolic metamaterial with a silver grating (tutorial2, tutorial3, tutorial4)
+ag_grating15:     # 15 nm Ag/air grating, filling factor 0.5 (lateral period Lambda set in params)
+  1:
+    epsA: Ag1
+    epsB: air
+    fg: 0.5
+    d: 15
+
+hmm:              # 6 periods (params['periods']) of 25 nm TiO2 + 25 nm Ag, grating on top
+  prepend: ag_grating15
+  1: TiO2 25
+  2: Ag1 25
+
+hmm_cell:         # the periodic cell alone
+  1: TiO2 25
+  2: Ag1 25
+
+hmm_thin:         # thinner cell (5 nm + 5 nm)
+  1: TiO2 5
+  2: Ag1 5
+
+film:             # 100 nm TiO2 film (ellipsometry, on a substrate eps_in)
+  1: TiO2 100

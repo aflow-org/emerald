@@ -1,4 +1,4 @@
-# Tests of the Python engine (`emerald/engine_py`)
+# Tests of the Python engine (`../../emerald/enginepy`)
 
 ```bash
 pip install -e ".[test]"                                    # pytest, pyflakes, threadpoolctl
@@ -15,7 +15,7 @@ on 2026-12-03: `--matlab-local DIR` of the report / benchmark only reads outputs
 | file | content |
 |---|---|
 | `refs.py` | loads `tests/inputs` + `tests/reference` .mat files as the Python structures the front-end hands to the engine (materials dict, layer lists of dicts); deviation metrics |
-| `system_metrics.py` | runs a system case through `engine_py`, computes deviations (shared by tests, report, benchmark) |
+| `system_metrics.py` | runs a system case through `enginepy`, computes deviations (shared by tests, report, benchmark) |
 | `test_unit.py` | one test per ported function vs `unit_*.mat` (+ small self-checks for getG, getf, join/split, lookup_epsilon, resolve_polarization) |
 | `test_system.py` | every `rta_*` / `spec_*` case: R, T, A, signs, rAll (rx, ry, rz, kx), rp0, rs0, Kxn0; output shapes; slab vs Airy |
 | `test_physics.py` | R/T normalization vs Airy (oblique, eps_in != eps_out), R+T=1 lossless, R=|r|^2, stackFieldsCore Sz, NaN for evanescent incidence |
@@ -24,7 +24,7 @@ on 2026-12-03: `--matlab-local DIR` of the report / benchmark only reads outputs
 | `test_anisotropy.py` | uniaxial layers: analytic slab (dielectric, hyperbolic I/II, evanescent kx) to 1e-10, TE independent of eps_z, stackFieldsCore Sz (fields_TM_aniso_*) to 1e-10, EMT limit of thin multilayers |
 | `test_bloch.py` | emerald/bloch.py: bloch_half_trace vs eq. 6 of Biehs 2013 (p, s), transfer-matrix invariants, EMT limit, bloch_kz branch, hyperbolic_bands vs Multilayer.emt_epsilon (moved from test_thermo_modes.py) |
 | `test_fields.py` | field solver (stackFieldsCore / TM / TE): all 6 `fields_*` cases vs MATLAB (norm-relative and max pointwise, 1e-8), evanescent Sz Inf pattern, Sz = 1 - R and T vs RTA (also eps_in != eps_out), tangential continuity at interfaces, flux conservation in a lossless grating, local functions, adapter |
-| `test_bands.py` | band code: literal port (matD, sort_vector incl. stable ties, get_epsilon interpolation / extrapolation, bands2D_main atl / G / phase-aligned H_y where the picked mode is TM, bands1D energies and pbn) vs MATLAB to 1e-8; corrected solver `engine_py/bands.py` vs `thermo.bloch_kz` (exact Fourier coefficients, TE, TM convergence with Q, uniaxial hyperbolic layer, 3-layer cell, branch Im >= 0 / first zone, field, n_jobs) |
+| `test_bands.py` | band code: literal port (matD, sort_vector incl. stable ties, get_epsilon interpolation / extrapolation, bands2D_main atl / G / phase-aligned H_y where the picked mode is TM, bands1D energies and pbn) vs MATLAB to 1e-8; corrected solver `enginepy/bands.py` vs `thermo.bloch_kz` (exact Fourier coefficients, TE, TM convergence with Q, uniaxial hyperbolic layer, 3-layer cell, branch Im >= 0 / first zone, field, n_jobs) |
 | `test_parallel.py` | `n_jobs > 1` and `rta_grid` give bit-identical results to the serial calls |
 | `deviation_report.py` | table case -> quantity -> deviation (optionally vs MATLAB run on this machine) |
 | `benchmark_engine.py` | Python time per case (rta_, spec_, fields_; 1 BLAS thread / default) vs MATLAB `elapsed`; `--scaling`: n_jobs scaling |

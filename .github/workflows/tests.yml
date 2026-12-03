@@ -31,3 +31,20 @@ jobs:
           test ! -s pyflakes.txt
       - name: pytest
         run: python -m pytest tests/python -q
+
+  notebooks:
+    # Executes every notebook of examples/ (from its own folder); fails on the first cell error.
+    # Silver and TiO2 data come from refractiveindex.info, so this job needs network access.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[test]"
+      - name: Execute the notebooks
+        run: |
+          python -m jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=1800 \
+            --output-dir "$RUNNER_TEMP/notebooks" examples/*.ipynb

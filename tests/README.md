@@ -3,10 +3,10 @@
 (Items below that mention thermo, nearfield or snapshots refer to near-field code that is not part of this version.)
 
 Frozen inputs and reference outputs of the former MATLAB engine, against which the Python engine
-(`emerald/engine_py`) is tested, band-structure functions included (`bands2D_main`, `bands1D`, since 2026-12-02).
+(`../emerald/enginepy`) is tested, band-structure functions included (`bands2D_main`, `bands1D`, since 2026-12-02).
 **The MATLAB engine was removed on 2026-12-03** (it is in earlier commits of this repository, with `tests/matlab/`
 build_inputs.m and generate_references.m that produced these files): the references are frozen and must not be
-regenerated or edited. Mentions of `.m` files below refer to that engine; engine_py has functions with the same
+regenerated or edited. Mentions of `.m` files below refer to that engine; enginepy has functions with the same
 names.
 
 ```
@@ -150,14 +150,14 @@ MATLAB first (and regenerate) or fix them in the port and document the differenc
    unchanged. Tpn (examples grids): K changes up to ~0.9 only within 1 % of the light line,
    < 3e-3 for kx < 0.9 k0 or kx > 1.1 k0; spectral flux H(w) up to 2-4.5 %, total 1e-4 - 2.4e-3.
 10. **(2026-12-02) Energy -> k0 factor unified.** e/(hbar c) = 5067730.716156395 (CODATA, `emerald/constants.py`
-   `EV_TO_K0`) in the front-end, thermo, nearfield, snapshots, engine_py and, with the same digits, in RTA.m,
+   `EV_TO_K0`) in the front-end, thermo, nearfield, snapshots, enginepy and, with the same digits, in RTA.m,
    SpecularAmplitudes.m, stackFields*.m and build_inputs.m (was 5067730.716 in the engines; thermo and nearfield
    used values differing by up to 6e-10). Inputs and references regenerated on the Mac (R2025b): kpar of the inputs
    changed by 3.1e-11 relative (materials bit-identical, read now from tests/emerald_cases/data), engine outputs by
    <= 4.4e-10, EMERALD cases by <= 5e-9 (rta_angle_sweep, 85 deg). Front-end vs engine references now agree to 3e-14
    (2.3e-12 gratings). Old references: tests/reference_v1 (with inputs), tests/emerald_cases/reference_v1.
    The LEGACY band code (bands1D.m, bands2D_*.m) still uses 5067730.
-11. **(2026-12-02) Band code (bands2D_main.m / matD.m), frozen by the literal port, fixed in engine_py/bands.py.**
+11. **(2026-12-02) Band code (bands2D_main.m / matD.m), frozen by the literal port, fixed in enginepy/bands.py.**
    (a) The TE block of matD.m is `1j*epsconv - Kxn^2` instead of `1j*(epsconv - Kxn^2)`: its eigenvalues are
    sqrt(eps + 1i kx^2/k0^2) instead of sqrt(eps - kx^2/k0^2) (homogeneous medium, checked numerically). The TM block
    is right. (b) sort_vector picks the smallest of the upper half by real part, TM or TE: in bands2D_hmm_P0 the

@@ -5,14 +5,15 @@
 # http://github.com/aflow-org/emerald/LICENCE.
 #
 # Written by Stefano Campanaro <stefano@campanaro.net>, 2026
-# functions.py -- compatibility facade (since 2026-12-02 the code lives in separate modules):
+# functions.py:       compatibility facade since now the functions are splitted in multiple files:
 #   utils.py          generic helpers (get_alias, casts, run-length encoding, extrema)
 #   materials.py      YAML / CSV / QE / refractiveindex.info loaders, layers, prepare_epsilon
 #   plotting.py       plot_field, get_bloch_k, colour cycle, tick formatter
-#   constants.py      physical constants (conversion_factor = EV_TO_K0)
+#   constants.py      physical constants
 # `from emerald.functions import *` (used by notebooks and scripts) keeps giving every name it gave
-# before, including numpy / pandas / matplotlib aliases (except the MATLAB engine `eng`, the config and the
-# remote-job helpers, removed with the MATLAB engine on 2026-12-03). New code should import from the modules.
+# before, including numpy / pandas / matplotlib aliases.
+# New code should import from the modules.
+
 import json
 import numbers
 import os

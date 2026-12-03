@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 
 import refs
-from emerald.engine_py.bands1D import bands1D
-from emerald.engine_py.bands2D_main import bands2D_main
-from emerald.engine_py.get_epsilon import get_epsilon
-from emerald.engine_py.matD import matD
-from emerald.engine_py.sort_vector import sort_vector
+from emerald.enginepy.bands1D import bands1D
+from emerald.enginepy.bands2D_main import bands2D_main
+from emerald.enginepy.get_epsilon import get_epsilon
+from emerald.enginepy.matD import matD
+from emerald.enginepy.sort_vector import sort_vector
 
 TOL = 1e-8
 
@@ -80,7 +80,7 @@ def test_bands1D(name):
 # ----------------------------------------------------------------- corrected solver (bands.py)
 from emerald import bloch
 from emerald.constants import EV_TO_K0
-from emerald.engine_py.bands import bloch_bands, fourier_coefficients
+from emerald.enginepy.bands import bloch_bands, fourier_coefficients
 
 E = np.linspace(0.08, 0.14, 13)
 METAL = 1 - 1.2 ** 2 / (E * (E + 0.05j))

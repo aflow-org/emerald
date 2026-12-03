@@ -5,8 +5,7 @@
 # http://github.com/aflow-org/emerald/LICENCE.
 #
 # Written by Stefano Campanaro <stefano@campanaro.net>, 2026
-# emt.py -- effective medium theory of a stack of uniaxial layers (one formula for bloch.hyperbolic_bands
-# and Multilayer.emt_epsilon).
+# emt.py: effective medium theory of a stack of uniaxial layers.
 import numpy as np
 
 

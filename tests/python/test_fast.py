@@ -1,4 +1,4 @@
-"""The fast engine (engine_py/fast.py, method='fast') against the literal port (method='literal').
+"""The fast engine (enginepy/fast.py, method='fast') against the literal port (method='literal').
 
 The literal port is validated against MATLAB (test_system.py); here the fast path is checked
 on configurations the MATLAB cases do not cover (grating inside the repeated cell, gratings
@@ -7,8 +7,8 @@ at the bottom, empty stacks, many periods, eps_in != eps_out), plus its building
 import numpy as np
 import pytest
 
-import emerald.engine_py as E
-from emerald.engine_py import fast
+import emerald.enginepy as E
+from emerald.enginepy import fast
 import refs
 from system_metrics import TOL, deviations, run_case
 

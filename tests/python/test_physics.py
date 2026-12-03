@@ -6,7 +6,7 @@ The incidence medium of RTA is eps_out ("R" port), the exit medium eps_in. eps_r
 import numpy as np
 import pytest
 
-import emerald.engine_py as E
+import emerald.enginepy as E
 import refs
 
 from emerald.constants import EV_TO_K0 as CF

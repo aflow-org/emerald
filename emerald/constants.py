@@ -1,6 +1,4 @@
-# constants.py -- physical constants shared by the front-end, bloch and engine_py.
-# One source (scipy.constants, CODATA): the MATLAB engine hard-codes the same EV_TO_K0 with all its
-# digits (RTA.m, SpecularAmplitudes.m, stackFields*.m); keep them equal if this changes.
+# constants.py -- physical constants used in the whole software.
 import scipy.constants as cn
 
 HBAR = cn.hbar                    # J s

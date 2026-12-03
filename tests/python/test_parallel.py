@@ -1,8 +1,8 @@
 """n_jobs (process parallelism) and the (kx, energy) grid driver give the serial results."""
 import numpy as np
 
-import emerald.engine_py as E
-from emerald.engine_py import parallel
+import emerald.enginepy as E
+from emerald.enginepy import parallel
 import refs
 
 

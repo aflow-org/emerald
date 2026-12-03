@@ -1,10 +1,10 @@
-"""Run a system case through emerald.engine_py and compute the deviations from the reference.
+"""Run a system case through emerald.enginepy and compute the deviations from the reference.
 
 Shared by test_system.py, deviation_report.py and benchmark_engine.py.
 """
 import numpy as np
 
-import emerald.engine_py as engine_py
+import emerald.enginepy as enginepy
 import refs
 
 RTA_OUT = ['R', 'T', 'A', 'signs', 'SGlobal', 'rAll']
@@ -20,7 +20,7 @@ METRIC = {'R': 'elem', 'T': 'elem', 'A': 'elem', 'signs': 'elem', 'kx': 'elem',
 
 
 def run_case(case, **kwargs):
-    fn = getattr(engine_py, case['fn'])
+    fn = getattr(enginepy, case['fn'])
     out = fn(*case['args'], **kwargs)
     names = RTA_OUT if case['fn'] == 'RTA' else SPEC_OUT
     return dict(zip(names, out))

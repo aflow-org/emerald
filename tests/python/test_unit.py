@@ -1,10 +1,10 @@
-"""Unit tests of emerald.engine_py functions vs tests/reference/unit_*.mat (MATLAB)."""
+"""Unit tests of emerald.enginepy functions vs tests/reference/unit_*.mat (MATLAB)."""
 import numpy as np
 import pytest
 
-import emerald.engine_py as E
+import emerald.enginepy as E
 import refs
-from emerald.engine_py.fourier1D_multi import _matlab_linspace, _square
+from emerald.enginepy.fourier1D_multi import _matlab_linspace, _square
 
 TOL = 1e-8
 
