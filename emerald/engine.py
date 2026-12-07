@@ -49,53 +49,53 @@ def _python_polarization(pol):
 
 
 def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-        energy, kpar, eps_in, eps_out, halfnpw, pol='TM', nargout=6, backend=None, n_jobs=1):
+        energy, kpar, eps_inc, eps_exit, halfnpw, pol='TM', nargout=6, backend=None, n_jobs=1):
     """[R, T, A, signs, SGlobal, rAll][:nargout] (enginepy.RTA, fast method). n_jobs: worker processes."""
     get_backend(backend)
     from . import enginepy
     out = enginepy.RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
                        np.asarray(energy, dtype=float), np.asarray(kpar, dtype=float),
-                       eps_in, eps_out, halfnpw, _python_polarization(pol), n_jobs=n_jobs)
+                       eps_inc, eps_exit, halfnpw, _python_polarization(pol), n_jobs=n_jobs)
     out = [_scalar_like(v) for v in out[:nargout]]
     return out[0] if nargout == 1 else out
 
 
 def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                       energy, kpar, eps_in, eps_out, halfnpw, nargout=3, backend=None,
+                       energy, kpar, eps_inc, eps_exit, halfnpw, nargout=3, backend=None,
                        n_jobs=1):
     """[rp0, rs0, Kxn0][:nargout] (enginepy.SpecularAmplitudes, fast method)."""
     get_backend(backend)
     from . import enginepy
     out = enginepy.SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers,
                                       bottom_layers, np.asarray(energy, dtype=float),
-                                      np.asarray(kpar, dtype=float), eps_in, eps_out, halfnpw,
+                                      np.asarray(kpar, dtype=float), eps_inc, eps_exit, halfnpw,
                                       n_jobs=n_jobs)
     out = [_scalar_like(v) for v in out[:nargout]]
     return out[0] if nargout == 1 else out
 
 
 def _fields(name, Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-            energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL, backend):
+            energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL, backend):
     get_backend(backend)
     from . import enginepy
     return list(getattr(enginepy, name)(Lambda, periods, materials, top_layers,
                                         interior_layers, bottom_layers, energy, kpar,
-                                        eps_in, eps_out, halfnpw, nx, nzTot, extL))
+                                        eps_inc, eps_exit, halfnpw, nx, nzTot, extL))
 
 
 def stackFieldsTM(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                  energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL, backend=None):
+                  energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL, backend=None):
     """[x, z, Hy, Ex, Ez, Sz, er] (enginepy.stackFieldsTM): x, z, Sz (1, n), fields (nx, nz)."""
     return _fields('stackFieldsTM', Lambda, periods, materials, top_layers, interior_layers,
-                   bottom_layers, energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL,
+                   bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL,
                    backend)
 
 
 def stackFieldsTE(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                  energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL, backend=None):
+                  energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL, backend=None):
     """[x, z, Ey, Hx, Hz, Sz, er] (enginepy.stackFieldsTE)."""
     return _fields('stackFieldsTE', Lambda, periods, materials, top_layers, interior_layers,
-                   bottom_layers, energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL,
+                   bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL,
                    backend)
 
 

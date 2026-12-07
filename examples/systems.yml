@@ -95,5 +95,5 @@ hmm_thin:         # thinner cell (5 nm + 5 nm)
   1: TiO2 5
   2: Ag1 5
 
-film:             # 100 nm TiO2 film (ellipsometry, on a substrate eps_in)
+film:             # 100 nm TiO2 film (ellipsometry, on a substrate eps_out)
   1: TiO2 100

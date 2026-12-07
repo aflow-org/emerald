@@ -102,7 +102,7 @@ deps (`pip install -e ".[test]"`); no MATLAB is needed.
 | angles | degrees in the Python API |
 | `halfnpw` | harmonics kept: -halfnpw..+halfnpw (Nh = 2*halfnpw+1) |
 | time convention | materials stored with Im(eps) > 0 = loss (exp(-i w t)). `RTA.m`/`SpecularAmplitudes.m` use `conj(eps) - 1i*eps_reg` for the layers (eps_reg = 1e-3 artificial loss for regularization; not applied to the half spaces eps_in/eps_out since 2026-11-06); `stackFieldsCore.m` uses eps as stored |
-| incidence side | in `RTA.m`/`SpecularAmplitudes.m` the physical incidence/ambient side is `eps_out` ("R" port) and the exit side is `eps_in` ("T" port), opposite to the names (documented in SpecularAmplitudes.m) |
+| incidence side | front-end `params`: `eps_in` = incidence medium (next to the top layers, angle measured in it), `eps_out` = exit medium, in every method; enginepy (RTA, SpecularAmplitudes, rta_grid, fast, stackFields*): arguments `eps_inc`, `eps_exit` in this order (since 2026-12-07). The former .m files took `(eps_in, eps_out)` = (exit, incidence) in `RTA.m`/`SpecularAmplitudes.m` ("T"/"R" ports) and (incidence, exit) in `stackFields*.m`; `tests/python/refs.py` translates the frozen inputs |
 | `Hy` from fields | returned as Z0*H/k0 (convention of the former fields_tm.m) |
 
 ### 2.2 Core data structures
@@ -241,7 +241,7 @@ period_thickness (nm), predefined, predefined_list, filepath, system_name`; `par
 become attributes (`Lambda` is used as default lateral period). The `energy_index` argument of rta_energy /
 ellipsometry is kept for positional compatibility and raises ValueError (its energy table was removed 2026-12-02).
 
-Common `params` keys: `periods` (alias `periodi`), `eps_in`, `eps_out` (required for RTA),
+Common `params` keys: `periods` (alias `periodi`), `eps_in` / `eps_out` (incidence / exit medium, default 1; aliases `eps_inc` / `eps_exit`; `multilayer.half_spaces`),
 `halfnpw` (default 0), `Lambda`, `polarization` (alias `polarizzazione`: 'TM'/'p', 'TE'/'s',
 'unpolarized', angle in degrees (float!), Jones `[px, py]`), plot options (`plot`/`grafico`,
 `file`, `fontsize`, `xlim`, `not_close_plot`, `plot_title`, ...).
@@ -346,7 +346,7 @@ Band code ported 2026-12-02 (phase 7):
 
 Details and evidence in `tests/README.md`.
 1. (fixed 2026-10-19) RTA.m: R/T power was not normalized by the incident flux off normal incidence.
-8. (fixed 2026-10-19) Front-end angle conversion now uses the incidence medium (`multilayer.kpar_from_angle`): eps_out for RTA/SpecularAmplitudes, eps_in for stackFields (which call the incidence half space eps_in). The naming mismatch between the two engines remains.
+8. (fixed 2026-10-19) Front-end angle conversion now uses the incidence medium (`multilayer.kpar_from_angle`): eps_out for RTA/SpecularAmplitudes, eps_in for stackFields (which call the incidence half space eps_in). (fixed 2026-12-07) Naming: `params['eps_in']` is the incidence medium in every method (rta_energy, rta_angles, rta_grid and ellipsometry used `eps_out` before); the engine arguments are `eps_inc`, `eps_exit`.
 2. (fixed 2026-12-02) Integer polarization angle broke RTA.m (to_matlab_polarization now casts to float).
 3. (removed 2026-12-02) `Multilayer.epsilon` / `get_epsilon` / `get_epsilon_value` used the old data layout and failed; (fixed 2026-12-02: `bands2Dz` is an alias of bands2D, the remote templates are in emerald/templates); `delete_im` (fixed 2026-12-02) used to corrupt the material dicts.
 4. `examples/agsic/data/SiC_300K.csv` uses Im(eps) < 0.

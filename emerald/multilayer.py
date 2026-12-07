@@ -12,6 +12,8 @@
 # electromagnetic field profiles, and the photonic bandstructures.
 
 
+import warnings
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -28,13 +30,21 @@ def kpar_from_angle(k0, eps_incidence, theta_deg):
     """In-plane wavevector of a plane wave at theta_deg [deg] in a medium eps_incidence:
     kpar = k0 * sqrt(eps_incidence) * sin(theta).
 
-    The incidence medium is the half space next to the top layers: it is called eps_out by
-    RTA.m / SpecularAmplitudes.m (rta_energy, rta_angles, ellipsometry) and eps_in by
-    stackFieldsCore.m (fields).
+    The incidence medium is the half space next to the top layers (eps_in in params, see
+    half_spaces; eps_inc in the engine).
     """
     return k0 * np.sqrt(eps_incidence) * np.sin(np.asarray(theta_deg) * deg)
-import warnings
 
+
+def half_spaces(params):
+    """(eps_inc, eps_exit) from params, the same for every method (rta_energy, rta_angles,
+    rta_grid, ellipsometry, fields): eps_in = incidence half space (next to the top layers),
+    eps_out = exit half space (after the bottom layers); eps_inc / eps_exit are accepted as
+    aliases. Default 1 (vacuum). Until 2026-12-07 rta_energy, rta_angles, rta_grid and
+    ellipsometry took the incidence medium from eps_out.
+    """
+    return (float(get_alias(params, 'eps_in', 'eps_inc', default=1)),
+            float(get_alias(params, 'eps_out', 'eps_exit', default=1)))
 
 
 class Multilayer:
@@ -261,14 +271,12 @@ class Multilayer:
         if energy is None:
             raise ValueError("You must specify the energy range (energy=...)")
         energy = np.array(energy).astype(float)
-        eps_in = float(params['eps_in'])
+        eps_inc, eps_exit = half_spaces(params)
 
         # kpar per energy point (this used to be computed inside RTAen.m): fixed angle unless
-        # a fixed kx was requested instead.
+        # a fixed kx was requested instead. theta is the angle in the incidence medium.
         k0 = energy * conversion_factor
-        # theta is the angle in the incidence medium, which for RTA.m / enginepy is eps_out
-        # (the half space next to the top layers; see SpecularAmplitudes.m).
-        kpar = kpar_from_angle(k0, float(params['eps_out']), theta) if kx == 0 else np.full(len(energy), float(kx))
+        kpar = kpar_from_angle(k0, eps_inc, theta) if kx == 0 else np.full(len(energy), float(kx))
 
         # Resolve every material's epsilon onto the requested energy grid, then hand the
         # whole layer stack off to the MATLAB engine for the actual RTA computation.
@@ -289,7 +297,7 @@ class Multilayer:
         # sets the worker processes of the Python engine.
         [R, T, A2, signs, SGlobal, rAll] = engine.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy, kpar,
-                                       eps_in, float(params['eps_out']), float(params['halfnpw']),
+                                       eps_inc, eps_exit, float(params['halfnpw']),
                                        polarization, nargout=6, backend=params.get('backend'),
                                        n_jobs=params.get('n_jobs', 1))
 
@@ -378,7 +386,7 @@ class Multilayer:
             materials_data[emt_key] = emt_material
         res = enginepy.rta_grid(Lambda, float(self.periods), materials_data, self.top_layers,
                                 interior_layers, self.bottom_layers, energy, kx,
-                                float(params['eps_in']), float(params['eps_out']), halfnpw,
+                                *half_spaces(params), halfnpw,
                                 polarization, n_jobs=params.get('n_jobs', 1))
         pol_str = polarization.lower() if isinstance(polarization, str) else None
         if res['rx'].shape[-1] >= 2:
@@ -401,7 +409,7 @@ class Multilayer:
         Only valid for a laterally homogeneous (non-grating) stack. Convention: exp(-i w t), as the stored
         materials (Im eps > 0 = loss): rho = r_p / r_s with r_p = (eps2 kz1 - eps1 kz2)/(eps2 kz1 + eps1 kz2),
         Delta = arg(rho) (e.g. -67.5 deg for eps = 4 + 1i at 65 deg), <eps> with eps2 > 0 for absorbing samples.
-        The angle is in the incidence medium eps_out (the ambient of the two-phase inversion).
+        The angle is in the incidence medium eps_in (the ambient of the two-phase inversion).
 
         Returns a dict: 'Psi_deg', 'Delta_deg', 'rho' (complex), 'eps1', 'eps2'
         (real/imag parts of the pseudo-dielectric function), 'eps_pseudo'
@@ -419,8 +427,7 @@ class Multilayer:
         if energy is None:
             raise ValueError("You must specify the energy range (energy=...)")
         energy = np.array(energy).astype(float)
-        eps_in = float(params['eps_in'])
-        eps_out = float(params['eps_out'])
+        eps_inc, eps_exit = half_spaces(params)
 
         # Non-grating guard: done here in Python, since the layer definitions
         # (with their 'fg' filling factor) already live on this side.
@@ -430,7 +437,7 @@ class Multilayer:
             raise ValueError("ellipsometry() only supports laterally homogeneous (non-grating) stacks")
 
         k0 = energy * conversion_factor
-        kpar = kpar_from_angle(k0, eps_out, theta) if kx == 0 else np.full(len(energy), float(kx))
+        kpar = kpar_from_angle(k0, eps_inc, theta) if kx == 0 else np.full(len(energy), float(kx))
 
         materials_data = prepare_epsilon(self.layers_config['materials'], energy)
         interior_layers = self.interior_layers
@@ -438,7 +445,7 @@ class Multilayer:
         [rp0, rs0, Kxn0] = engine.SpecularAmplitudes(
             Lambda, float(self.periods), materials_data, self.top_layers,
             interior_layers, self.bottom_layers, energy, kpar,
-            eps_in, eps_out, float(params['halfnpw']), nargout=3,
+            eps_inc, eps_exit, float(params['halfnpw']), nargout=3,
             backend=params.get('backend'), n_jobs=params.get('n_jobs', 1))
 
         rp0 = np.array(rp0).flatten().astype(complex)
@@ -457,10 +464,9 @@ class Multilayer:
 
         # Two-phase (ambient/substrate) pseudo-dielectric-function inversion:
         #   <eps> = eps_amb * sin(theta0)^2 * (1 + tan(theta0)^2*((1-rho)/(1+rho))^2)
-        # Ambient = eps_out (see angle-convention caveat above); theta0 is
-        # derived from kx/k0 (Kxn0) and eps_out directly, not from the nominal
-        # `theta` argument.
-        eps_amb = eps_out
+        # Ambient = incidence medium eps_in; theta0 is derived from kx/k0 (Kxn0)
+        # and eps_in directly, not from the nominal `theta` argument.
+        eps_amb = eps_inc
         theta0 = np.arcsin(Kxn0 / np.sqrt(eps_amb))
         if np.any(np.abs(theta0.real) < np.deg2rad(5)):
             warnings.warn(
@@ -519,11 +525,11 @@ class Multilayer:
         polarization = get_alias(params, 'polarization', 'polarizzazione', default='TM')
         energy = float(energy)
         angles = np.array(angles).astype(float)
-        eps_in = float(params['eps_in'])
+        eps_inc, eps_exit = half_spaces(params)
 
         # Same unified solver as rta_energy, sweeping angle instead of energy: kpar varies.
         k0 = energy * conversion_factor
-        kpar = kpar_from_angle(k0, float(params['eps_out']), angles)
+        kpar = kpar_from_angle(k0, eps_inc, angles)
         energy_array = np.full(len(angles), energy)
 
         materials_data = prepare_epsilon(self.layers_config['materials'], energy_array)
@@ -536,7 +542,7 @@ class Multilayer:
         # Run the calculation
         [R, T, AA, signs] = engine.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy_array, kpar,
-                                       eps_in, float(params['eps_out']), float(params.get('halfnpw', 0)),
+                                       eps_inc, eps_exit, float(params.get('halfnpw', 0)),
                                        polarization, nargout=4, backend=params.get('backend'),
                                        n_jobs=params.get('n_jobs', 1))
 
@@ -579,9 +585,9 @@ class Multilayer:
         self.periods = get_alias(params, 'periods', 'periodi', default=self.periods)
         material_thickness = sum(self.thickness_list) * self.periods
         halfnpw = params.get('halfnpw', 0)
+        eps_inc, eps_exit = half_spaces(params)
         if kx is None:
-            # stackFieldsCore.m: the incidence medium (next to the top layers) is eps_in
-            kx = kpar_from_angle(energy * conversion_factor, params.get('eps_in', 1), theta)
+            kx = kpar_from_angle(energy * conversion_factor, eps_inc, theta)
 
         plot_kind = get_alias(params, 'plot', 'grafico', default='')
         return_result = params.get('return_result', True)
@@ -603,7 +609,7 @@ class Multilayer:
         [x, z, Hy, Ex, Ez, Sz, er] = engine.stackFieldsTM(Lambda, float(self.periods), materials_data,
                                                        self.top_layers, interior_layers, self.bottom_layers,
                                                        float(energy), float(kx),
-                                                       float(params['eps_in']), float(params['eps_out']),
+                                                       eps_inc, eps_exit,
                                                        float(halfnpw), float(nx), float(nz), float(extL),
                                                        backend=params.get('backend'))
 

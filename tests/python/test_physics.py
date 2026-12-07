@@ -1,6 +1,6 @@
 """Physics checks of the RTA power normalization, independent of the MATLAB references.
 
-The incidence medium of RTA is eps_out ("R" port), the exit medium eps_in. eps_reg=0
+RTA takes the incidence medium eps_inc ("R" port) and the exit medium eps_exit. eps_reg=0
 (Python-only keyword) removes the artificial loss so that lossless identities hold exactly.
 """
 import numpy as np
@@ -35,8 +35,8 @@ def airy(eps1, eps2, eps3, d, k0, kx, pol):
     return abs(rr) ** 2, (q[2].real / q[0].real) * abs(tt) ** 2
 
 
-def run(mats, layers, energy, kpar, eps_in, eps_out, pol, eps_reg=0.0, periods=1, **kw):
-    return E.RTA(1e-6, periods, mats, [], layers, [], energy, kpar, eps_in, eps_out, 0, pol,
+def run(mats, layers, energy, kpar, eps_inc, eps_exit, pol, eps_reg=0.0, periods=1, **kw):
+    return E.RTA(1e-6, periods, mats, [], layers, [], energy, kpar, eps_inc, eps_exit, 0, pol,
                  eps_reg=eps_reg, **kw)
 
 
@@ -45,25 +45,25 @@ def run(mats, layers, energy, kpar, eps_in, eps_out, pol, eps_reg=0.0, periods=1
 def test_slab_vs_airy_oblique(pol, theta):
     energy = np.linspace(0.2, 0.6, 21)
     k0 = energy * CF
-    eps_out, eps_slab, eps_in = 2.25, 4.0, 1.0          # incidence n = 1.5, exit air
-    kxn = np.sqrt(eps_out) * np.sin(np.deg2rad(theta))
+    eps_inc, eps_slab, eps_exit = 2.25, 4.0, 1.0        # incidence n = 1.5, exit air
+    kxn = np.sqrt(eps_inc) * np.sin(np.deg2rad(theta))
     mats = {'s': material(eps_slab, len(energy))}
-    R, T, A, *_ = run(mats, [layer('s', 500)], energy, k0 * kxn, eps_in, eps_out, pol)
+    R, T, A, *_ = run(mats, [layer('s', 500)], energy, k0 * kxn, eps_inc, eps_exit, pol)
     if theta == 0.0:
         kxn = 1e-9                                       # the engine's kpar = 0 offset
-    Ra, Ta = np.array([airy(eps_out, eps_slab, eps_in, 500 * NM, k, kxn, pol) for k in k0]).T
+    Ra, Ta = np.array([airy(eps_inc, eps_slab, eps_exit, 500 * NM, k, kxn, pol) for k in k0]).T
     np.testing.assert_allclose(R[:, 0], Ra, rtol=1e-10, atol=1e-13)
     np.testing.assert_allclose(T[:, 0], Ta, rtol=1e-10, atol=1e-13)
 
 
 @pytest.mark.parametrize('pol', ['TM', 'TE', 'unpolarized', 30.0, np.array([1, 1j])])
 def test_lossless_energy_conservation(pol):
-    """R + T = 1 for a lossless multilayer, eps_in != eps_out, oblique incidence."""
+    """R + T = 1 for a lossless multilayer, eps_inc != eps_exit, oblique incidence."""
     energy = np.linspace(0.1, 0.5, 15)
     k0 = energy * CF
     mats = {'a': material(6.0, len(energy)), 'b': material(2.0, len(energy))}
-    kpar = k0 * 1.2 * np.sin(np.deg2rad(40))             # eps_out = 1.44
-    R, T, A, *_ = run(mats, [layer('a', 120), layer('b', 300)], energy, kpar, 1.0, 1.44, pol,
+    kpar = k0 * 1.2 * np.sin(np.deg2rad(40))             # eps_inc = 1.44
+    R, T, A, *_ = run(mats, [layer('a', 120), layer('b', 300)], energy, kpar, 1.44, 1.0, pol,
                       periods=4)
     np.testing.assert_allclose(R[:, 0] + T[:, 0], 1, atol=1e-12)
     assert np.all(R > 0) and np.all(T > 0)
@@ -88,7 +88,7 @@ def test_agrees_with_stackFieldsCore_flux(name, pol):
     Sz = case['ref']['Sz']
     R, T, *_ = E.RTA(kw['Lambda'], kw['periods'], kw['materials'], kw['top_layers'],
                      kw['interior_layers'], kw['bottom_layers'], kw['energy'], kw['kpar'],
-                     kw['eps_in'], kw['eps_out'], kw['halfnpw'], pol, eps_reg=0.0)
+                     kw['eps_inc'], kw['eps_exit'], kw['halfnpw'], pol, eps_reg=0.0)
     assert abs(1 - R[0, 0] - Sz[0]) / Sz[0] < 1e-10
     assert abs(T[0, 0] - Sz[-1]) / Sz[-1] < 1e-10
 

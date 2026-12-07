@@ -31,7 +31,7 @@ speed baseline for the Python port.
 | system | rta_hmm_tacsic_RT_TM_normal | RTA | normal incidence (kpar=0 offset), TM |
 | system | rta_hmm_tacsic_HT_unpol_45 | RTA | 'unpolarized' (two incoherent solves) |
 | system | rta_hmm_sictac_RT_TE_30 | RTA | TE |
-| system | rta_hmm_substrate_polangle30 | RTA | top/bottom layers, eps_out=2.25, numeric pol angle |
+| system | rta_hmm_substrate_polangle30 | RTA | top/bottom layers, incidence medium 2.25 (eps_out of RTA.m), numeric pol angle |
 | system | rta_hmm_jones | RTA | complex Jones vector [1, 1i] |
 | system | rta_anisotropic_ag_sic300K | RTA | epsx != epsz material |
 | system | rta_evanescent_kx_sweep | RTA | kpar 0.1..60 k0 at fixed E (Tpn use case) |
@@ -105,9 +105,9 @@ MATLAB first (and regenerate) or fix them in the port and document the differenc
    ellipsometry use sqrt(eps_out) (incidence medium of RTA.m), fields() uses sqrt(eps_in)
    (incidence medium of stackFieldsCore.m; it used eps_in without the square root).
    Test: tests/python/test_frontend_angle.py. EMERALD reference rta_hmm_substrate_polangle30
-   regenerated (old one in emerald_cases/reference_v0). Still open: the incidence half space
-   (next to the top layers) is called eps_out by RTA/SpecularAmplitudes and eps_in by
-   stackFields*. Original description:
+   regenerated (old one in emerald_cases/reference_v0). The naming mismatch (incidence half
+   space eps_out in RTA/SpecularAmplitudes, eps_in in stackFields*) was removed on 2026-12-07
+   (item 13). Original description:
    **Front-end angle refers to the wrong medium when eps_in != eps_out.**
    `Multilayer.rta_energy` / `rta_angles` / `ellipsometry` compute
    `kpar = k0*sqrt(eps_in)*sin(theta)`, but the incidence medium of the engine is eps_out.
@@ -174,3 +174,11 @@ MATLAB first (and regenerate) or fix them in the port and document the differenc
    engine.to_fresnel_convention (also used by thermo) is applied first. Psi unchanged. EMERALD references
    ellips_hmm_50deg / ellips_hmm_substrate_70deg regenerated (Delta -> -Delta, eps_pseudo -> conj, exactly).
    Test: tests/python/test_frontend_angle.py::test_ellipsometry_vs_fresnel_half_space (ambient 1 and 2.25).
+13. **(2026-12-07) One name for the incidence half space.** Front-end `params['eps_in']` is the incidence
+   medium (next to the top layers, angle measured in it) and `params['eps_out']` the exit medium in every
+   method; before, rta_energy / rta_angles / rta_grid / ellipsometry took the incidence medium from eps_out
+   (as RTA.m) and fields() from eps_in (as stackFieldsCore.m). The enginepy functions take `eps_inc, eps_exit`
+   in this order. The frozen inputs keep the MATLAB names: `tests/python/refs.py` maps them (RTA /
+   SpecularAmplitudes: eps_out -> eps_inc, eps_in -> eps_exit; stackFields*: eps_in -> eps_inc, eps_out ->
+   eps_exit). EMERALD case rta_hmm_substrate_polangle30: eps_in / eps_out swapped in cases.yml (same physics,
+   references unchanged). Test: test_frontend_angle.py::test_same_params_for_rta_and_fields.

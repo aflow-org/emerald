@@ -31,13 +31,15 @@ def _key(value):
 
 
 def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-        energy, kpar, eps_in, eps_out, halfnpw, pol='TM', n_jobs=1, eps_reg=1e-3,
+        energy, kpar, eps_inc, eps_exit, halfnpw, pol='TM', n_jobs=1, eps_reg=1e-3,
         method='fast'):
     """[R, T, A, signs, SGlobal, rAll] as returned by RTA.m.
 
     Inputs as for the MATLAB engine (see EMERALD_MAP.md 2.2): materials resolved on the
     energy grid (prepare_epsilon), layer lists of dicts {'epsA', 'epsB', 'thickness' [nm],
     'type', 'fg'}, energy [eV] and kpar [1/m] arrays of the same length.
+    eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
+    ("T" port). RTA.m takes them as (eps_in, eps_out) = (exit, incidence).
 
     Output shapes follow MATLAB: R, T (Nw, 1); A (Nw, max(N, 1)); signs (1, Nw);
     SGlobal: global S-matrix of the LAST energy point (4Nh x 4Nh); rAll: dict with
@@ -45,12 +47,12 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
     kx (Nw, Nh).
 
     R and T are normalized by the incident power flux (see _incident_flux); for an
-    evanescent incident wave (kpar > k0*sqrt(eps_out)) they are NaN.
+    evanescent incident wave (kpar > k0*sqrt(eps_inc)) they are NaN.
 
     n_jobs (Python only): number of worker processes over energy points (1 = serial,
     -1 = all cores). Results are identical and in the same order.
     eps_reg (Python only): artificial loss added to the layer permittivities, not to the half
-    spaces eps_in / eps_out (MATLAB: fixed 1e-3);
+    spaces eps_inc / eps_exit (MATLAB: fixed 1e-3);
     0 is meant for lossless test cases.
     method (Python only): 'fast' (vectorized over points, closed form for homogeneous layers,
     period doubling: enginepy/fast.py) or 'literal' (line-by-line port of RTA.m, kept as the
@@ -73,16 +75,16 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
     if n_workers > 1:
         return parallel.run_chunked(func, n_workers, points,
                                     (Lambda, periods, materials, top_layers, interior_layers,
-                                     bottom_layers, energy, kpar, eps_in, eps_out, halfnpw, pol,
+                                     bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw, pol,
                                      eps_reg),
                                     _merge_rta)
     out = func(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-               energy, kpar, eps_in, eps_out, halfnpw, pol, eps_reg, np.arange(points))
+               energy, kpar, eps_inc, eps_exit, halfnpw, pol, eps_reg, np.arange(points))
     return _finalize_rta(out)
 
 
 def _rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                energy, kpar, eps_in, eps_out, halfnpw, pol, eps_reg, idx):
+                energy, kpar, eps_inc, eps_exit, halfnpw, pol, eps_reg, idx):
     """Body of RTA.m for the energy points `idx` (0-based). Returns raw arrays."""
     nm = 1e-9
     conversion_factor = EV_TO_K0
@@ -140,8 +142,8 @@ def _rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_
         Stot, comp = SMatrix(data, Lambda, Lz, halfnpw, k0j, kxj)
         Kxn0 = comp['Kx'] / k0j
         # half spaces without eps_reg (2026-11-06, as RTA.m)
-        STrB = boundarySMatrix(eps_in, Kxn0, 'T')
-        SRfB = boundarySMatrix(eps_out, Kxn0, 'R')
+        STrB = boundarySMatrix(eps_exit, Kxn0, 'T')
+        SRfB = boundarySMatrix(eps_inc, Kxn0, 'R')
         STr = joinMatrix4(STrB)
         SRf = joinMatrix4(SRfB)
         Wr = SRfB['W']
@@ -160,8 +162,8 @@ def _rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_
         Kxn = Kxn0
         # MATLAB sqrt of a real matrix with negative entries returns complex (+i branch):
         # evaluate on complex values (imag = +0) to get the same branch.
-        Kzr = -np.sqrt((eps_out * I - Kxn ** 2).astype(complex)).T
-        Kzt = np.sqrt((eps_in * I - Kxn ** 2).astype(complex))
+        Kzr = -np.sqrt((eps_inc * I - Kxn ** 2).astype(complex)).T
+        Kzt = np.sqrt((eps_exit * I - Kxn ** 2).astype(complex))
         # specular order of the incident wave (normalized kx, kz in the incidence medium)
         kx_inc = Kxn[halfnpw, halfnpw]
         kz_inc = -Kzr[halfnpw, halfnpw]

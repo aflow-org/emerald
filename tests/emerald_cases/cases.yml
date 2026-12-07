@@ -35,7 +35,7 @@ cases:
     system: TaC_SiC_RT_capped
     energy: {linspace: [0.09, 0.13, 41]}
     theta: 20
-    params: {periods: 8, eps_in: 1, eps_out: 2.25, halfnpw: 0, polarization: 30}
+    params: {periods: 8, eps_in: 2.25, eps_out: 1, halfnpw: 0, polarization: 30}
 
   - name: rta_hmm_jones
     method: rta_energy

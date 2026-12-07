@@ -2,7 +2,7 @@
 
 The literal port is validated against MATLAB (test_system.py); here the fast path is checked
 on configurations the MATLAB cases do not cover (grating inside the repeated cell, gratings
-at the bottom, empty stacks, many periods, eps_in != eps_out), plus its building blocks.
+at the bottom, empty stacks, many periods, eps_inc != eps_exit), plus its building blocks.
 """
 import numpy as np
 import pytest
@@ -47,7 +47,7 @@ def test_fast_matches_literal(name, pol):
     energy = np.linspace(0.08, 0.16, 9)
     k0 = energy * CF
     kpar = k0 * np.array([0, .2, .5, .9, 1.3, 3, 10, .7, 25])   # propagating and evanescent
-    args = (1.5e-6, periods, MATS, top, cell, bot, energy, kpar, 1.0, 2.25, h, pol)
+    args = (1.5e-6, periods, MATS, top, cell, bot, energy, kpar, 2.25, 1.0, h, pol)
     f = E.RTA(*args)
     l = E.RTA(*args, method='literal')
     names = ['R', 'T', 'A', 'signs', 'SGlobal', 'rAll']

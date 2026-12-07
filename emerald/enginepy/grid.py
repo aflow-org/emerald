@@ -23,7 +23,7 @@ def _tile_materials(materials, Nk):
 
 
 def rta_grid(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-             energy, kx, eps_in, eps_out, halfnpw, pol='TM', n_jobs=1, method='fast'):
+             energy, kx, eps_inc, eps_exit, halfnpw, pol='TM', n_jobs=1, method='fast'):
     """RTA on every (kx[i], energy[j]) pair.
 
     materials must be resolved on `energy` (prepare_epsilon). Returns a dict with
@@ -37,7 +37,7 @@ def rta_grid(Lambda, periods, materials, top_layers, interior_layers, bottom_lay
     k_flat = np.repeat(kx, Nw)
     mats = _tile_materials(materials, Nk)
     R, T, A, signs, _, rAll = RTA(Lambda, periods, mats, top_layers, interior_layers,
-                                  bottom_layers, e_flat, k_flat, eps_in, eps_out, halfnpw,
+                                  bottom_layers, e_flat, k_flat, eps_inc, eps_exit, halfnpw,
                                   pol, n_jobs=n_jobs, method=method)
     Nh = 2 * int(halfnpw) + 1
 

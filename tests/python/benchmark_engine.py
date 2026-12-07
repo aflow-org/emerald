@@ -70,7 +70,7 @@ def _worker(args):
         kx = np.linspace(0.05, 30, args.nk) * k0.mean()
         fn = lambda: E.rta_grid(kw['Lambda'], kw['periods'], kw['materials'], kw['top_layers'],
                                 kw['interior_layers'], kw['bottom_layers'], kw['energy'], kx,
-                                kw['eps_in'], kw['eps_out'], kw['halfnpw'], 'unpolarized',
+                                kw['eps_inc'], kw['eps_exit'], kw['halfnpw'], 'unpolarized',
                                 n_jobs=args.n_jobs)
         t0 = time.perf_counter()
         fn()

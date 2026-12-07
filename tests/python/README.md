@@ -18,12 +18,12 @@ on 2026-12-03: `--matlab-local DIR` of the report / benchmark only reads outputs
 | `system_metrics.py` | runs a system case through `enginepy`, computes deviations (shared by tests, report, benchmark) |
 | `test_unit.py` | one test per ported function vs `unit_*.mat` (+ small self-checks for getG, getf, join/split, lookup_epsilon, resolve_polarization) |
 | `test_system.py` | every `rta_*` / `spec_*` case: R, T, A, signs, rAll (rx, ry, rz, kx), rp0, rs0, Kxn0; output shapes; slab vs Airy |
-| `test_physics.py` | R/T normalization vs Airy (oblique, eps_in != eps_out), R+T=1 lossless, R=|r|^2, stackFieldsCore Sz, NaN for evanescent incidence |
+| `test_physics.py` | R/T normalization vs Airy (oblique, eps_inc != eps_exit), R+T=1 lossless, R=|r|^2, stackFieldsCore Sz, NaN for evanescent incidence |
 | `test_fast.py` | fast engine (`method='fast'`, default) vs literal port on extra configurations (grating in the repeated cell / bottom, empty stacks, 37 periods, evanescent kpar); star product and period doubling; literal port still vs MATLAB |
-| `test_frontend_angle.py` | front-end angle convention through Multilayer (python backend): rta_energy / rta_angles vs Airy with eps_out != eps_in, total internal reflection, ellipsometry theta0 |
+| `test_frontend_angle.py` | front-end angle convention through Multilayer (python backend): rta_energy / rta_angles vs Airy with eps_in != eps_out, total internal reflection, ellipsometry theta0, same params for rta_angles and fields |
 | `test_anisotropy.py` | uniaxial layers: analytic slab (dielectric, hyperbolic I/II, evanescent kx) to 1e-10, TE independent of eps_z, stackFieldsCore Sz (fields_TM_aniso_*) to 1e-10, EMT limit of thin multilayers |
 | `test_bloch.py` | emerald/bloch.py: bloch_half_trace vs eq. 6 of Biehs 2013 (p, s), transfer-matrix invariants, EMT limit, bloch_kz branch, hyperbolic_bands vs Multilayer.emt_epsilon (moved from test_thermo_modes.py) |
-| `test_fields.py` | field solver (stackFieldsCore / TM / TE): all 6 `fields_*` cases vs MATLAB (norm-relative and max pointwise, 1e-8), evanescent Sz Inf pattern, Sz = 1 - R and T vs RTA (also eps_in != eps_out), tangential continuity at interfaces, flux conservation in a lossless grating, local functions, adapter |
+| `test_fields.py` | field solver (stackFieldsCore / TM / TE): all 6 `fields_*` cases vs MATLAB (norm-relative and max pointwise, 1e-8), evanescent Sz Inf pattern, Sz = 1 - R and T vs RTA (also eps_inc != eps_exit), tangential continuity at interfaces, flux conservation in a lossless grating, local functions, adapter |
 | `test_bands.py` | band code: literal port (matD, sort_vector incl. stable ties, get_epsilon interpolation / extrapolation, bands2D_main atl / G / phase-aligned H_y where the picked mode is TM, bands1D energies and pbn) vs MATLAB to 1e-8; corrected solver `enginepy/bands.py` vs `thermo.bloch_kz` (exact Fourier coefficients, TE, TM convergence with Q, uniaxial hyperbolic layer, 3-layer cell, branch Im >= 0 / first zone, field, n_jobs) |
 | `test_parallel.py` | `n_jobs > 1` and `rta_grid` give bit-identical results to the serial calls |
 | `deviation_report.py` | table case -> quantity -> deviation (optionally vs MATLAB run on this machine) |
@@ -67,10 +67,11 @@ Numerics / language:
 11. `lookup_epsilon` index `j` is 0-based in Python (1-based in MATLAB).
 
 Physics / conventions (frozen, NOT fixed - see tests/README.md):
-12. `conj(eps) - 1i*eps_reg` with `eps_reg = 1e-3` for the layers; `eps_in/eps_out - 1i*eps_reg`
+12. `conj(eps) - 1i*eps_reg` with `eps_reg = 1e-3` for the layers; `eps_inc/eps_exit - 1i*eps_reg`
     without `conj` for the half spaces.
 13. `kpar == 0` replaced by `1e-9*k0`; `k0 = energy * 5067730.716156395` (e/(hbar c), hard-coded in MATLAB; `constants.EV_TO_K0` in Python; 5067730.716 before 2026-12-02).
-14. Incidence side = `eps_out` ("R" port), exit side = `eps_in`.
+14. Incidence side = "R" port, exit side = "T" port. RTA.m / SpecularAmplitudes.m call them `eps_out`, `eps_in`;
+    enginepy takes `eps_inc, eps_exit` (since 2026-12-07; refs.py translates the frozen inputs).
 15. (fixed in both engines, 2026-10-19) R/T normalized by the incident flux; NaN for evanescent
     incidence. `eps_reg` is a Python-only keyword of RTA (default 1e-3) for lossless tests.
 16. (fixed in both engines, 2026-10-19) eps_z enters the TM block (was: only epsx used).

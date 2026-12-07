@@ -13,17 +13,18 @@ from ..constants import EV_TO_K0
 
 
 def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                       energy, kpar, eps_in, eps_out, halfnpw, n_jobs=1, method='fast'):
+                       energy, kpar, eps_inc, eps_exit, halfnpw, n_jobs=1, method='fast'):
     """[rp0, rs0, Kxn0] (each (Nw, 1)) as returned by SpecularAmplitudes.m.
 
-    As in MATLAB the physical incidence side is eps_out ("R" port) and the exit side eps_in.
+    eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
+    ("T" port). SpecularAmplitudes.m takes them as (eps_in, eps_out) = (exit, incidence).
     Kxn0 is real (MATLAB returns a real double here); n_jobs and method as in RTA.
     """
     energy = np.atleast_1d(np.asarray(energy, dtype=float)).ravel()
     kpar = np.atleast_1d(np.asarray(kpar, dtype=float)).ravel()
     points = len(energy)
     args = (Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-            energy, kpar, eps_in, eps_out, halfnpw)
+            energy, kpar, eps_inc, eps_exit, halfnpw)
     if method == 'fast':
         from .fast import spec_points as func
     elif method == 'literal':
@@ -37,7 +38,7 @@ def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, 
 
 
 def _spec_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                 energy, kpar, eps_in, eps_out, halfnpw, idx):
+                 energy, kpar, eps_inc, eps_exit, halfnpw, idx):
     nm = 1e-9
     conversion_factor = EV_TO_K0
     halfnpw = int(halfnpw)
@@ -78,8 +79,8 @@ def _spec_points(Lambda, periods, materials, top_layers, interior_layers, bottom
         Stot, comp = SMatrix(data, Lambda, Lz, halfnpw, k0j, kxj)
         Kx0 = comp['Kx'] / k0j
         # half spaces without eps_reg (2026-11-06, as RTA.m)
-        STrB = boundarySMatrix(eps_in, Kx0, 'T')
-        SRfB = boundarySMatrix(eps_out, Kx0, 'R')
+        STrB = boundarySMatrix(eps_exit, Kx0, 'T')
+        SRfB = boundarySMatrix(eps_inc, Kx0, 'R')
         STr = joinMatrix4(STrB)
         SRf = joinMatrix4(SRfB)
         Wr = SRfB['W']

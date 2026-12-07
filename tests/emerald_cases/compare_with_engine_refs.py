@@ -21,8 +21,9 @@ pairs = {  # npz key -> engine output field
     "fields_TM_grating": [("Sz", "Sz")],
 }
 # Expected differences: the engine-level input of this case stores kpar = k0*sin(20 deg)
-# (old front-end convention, angle in eps_in = 1); since 2026-10-19 the front-end puts the
-# angle in the incidence medium eps_out = 2.25, so the two cases are different physics.
+# (old front-end convention, angle in the exit medium = 1); since 2026-10-19 the front-end puts
+# the angle in the incidence medium (2.25; params eps_in since 2026-12-07), so the two cases are
+# different physics.
 EXPECTED_DIFF = {"rta_hmm_substrate_polangle30": "different kpar (front-end angle fix)"}
 for name, keys in pairs.items():
     a = np.load(HERE / "reference" / f"{name}.npz")

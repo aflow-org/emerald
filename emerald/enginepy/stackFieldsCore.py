@@ -1,9 +1,10 @@
 """Port of stackFieldsCore.m: field maps in a 1D-periodic multilayer (one energy, one kpar).
 
 Literal port, including the local functions regionModes, stepConvolution, forwardRoot,
-slabS, interfaceS, portWaves. Conventions as in MATLAB (see stackFieldsCore.m):
+slabS, interfaceS, portWaves. Conventions as in MATLAB (see stackFieldsCore.m, where the
+half spaces are called eps_in / eps_out):
   * materials used as stored (Im eps > 0 = loss, exp(-i w t)), no eps_reg;
-  * incidence half space eps_in (next to the top layers), exit half space eps_out;
+  * incidence half space eps_inc (next to the top layers), exit half space eps_exit;
   * TM: U = Hy (Z0*H), V = Ex, W = Ez; eps_x by the inverse (Li) rule, eps_z by Laurent;
   * TE: U = Ey, V = Hx, W = Hz; only eps_x is used;
   * Sz normalized by the incident flux: Inf/NaN for evanescent incidence (incident flux 0),
@@ -50,7 +51,7 @@ def _isdiag(A):
 
 
 def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers,
-                    bottom_layers, energy, kpar, eps_in, eps_out, halfnpw, nx, nzTot, extL):
+                    bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL):
     """[x, z, U, V, W, Sz, er] as stackFieldsCore.m (see the module docstring)."""
     pol = str(pol).upper()
     if pol not in ('TM', 'TE'):
@@ -83,8 +84,8 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
 
     # ------------------------------------------------- eigenmodes of each region
     modes = [None] * nReg
-    modes[0] = regionModes(isTM, eps_in, eps_in, eps_in, eps_in, 0, Cp, halfnpw, Kn, Id)
-    modes[-1] = regionModes(isTM, eps_out, eps_out, eps_out, eps_out, 0, Cp, halfnpw, Kn, Id)
+    modes[0] = regionModes(isTM, eps_inc, eps_inc, eps_inc, eps_inc, 0, Cp, halfnpw, Kn, Id)
+    modes[-1] = regionModes(isTM, eps_exit, eps_exit, eps_exit, eps_exit, 0, Cp, halfnpw, Kn, Id)
     for i in range(nLay):
         modes[i + 1] = regionModes(isTM, exA[i], ezA[i], exB[i], ezB[i], fillB[i], Cp,
                                    halfnpw, Kn, Id)
@@ -109,7 +110,7 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
         right[k] = star2(el[k], right[k + 1])
 
     # ------------------------------------------------------------- excitation
-    amp = _msqrt(eps_in) if isTM else 1.0
+    amp = _msqrt(eps_inc) if isTM else 1.0
     src = np.zeros(nh, dtype=complex)
     src[p0] = amp * np.exp(-1j * modes[0]['beta'][p0] * k0 * thick[0])
     incFlux = np.real(modes[0]['Psi'][p0, p0]) * abs(amp) ** 2

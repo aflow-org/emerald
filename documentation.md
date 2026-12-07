@@ -189,13 +189,13 @@ Computes the **reflectance / transmittance / absorbance (RTA)** optical spectra 
 
 - `energy`: array (or single value) of energies in eV at which the spectrum is computed. If the points do not coincide with those of the dielectric-function dataset, the software performs polynomial interpolation.
 - `theta`: angle of incidence relative to the optical axis *z* (default 0°).
-- `params` (dictionary), relevant keys: `periods`/`periodi` (number of periods, required for a physical calculation), `Lambda` (in-plane cell width, default in nm), `halfnpw` (number of plane-wave half-harmonics), `eps_in`, `eps_out` (dielectric constants of the external media, **required**), `plot` (string combining `'R'`, `'T'`, `'A'`, `'f'` for axis formatting), `xlim`, `fontsize`, `file` (saves the figure), `not_close_plot`, `vertical_lines_off`.
+- `params` (dictionary), relevant keys: `periods`/`periodi` (number of periods, required for a physical calculation), `Lambda` (in-plane cell width, default in nm), `halfnpw` (number of plane-wave half-harmonics), `eps_in`, `eps_out` (dielectric constants of the incidence medium, above the top layer, where `theta` is measured, and of the exit medium, below the bottom layer; default 1), `plot` (string combining `'R'`, `'T'`, `'A'`, `'f'` for axis formatting), `xlim`, `fontsize`, `file` (saves the figure), `not_close_plot`, `vertical_lines_off`.
 
 Returns a dictionary: `{'R', 'T', 'Al' (per-layer absorbance), 'A'/'Atot', 's' (signs), 'energy'}`.
 
 #### `rta_angles(angles, energy, params=None)`
 
-Computes the RTA spectra as a function of the **angle of incidence**, at a fixed energy. Requires the same mandatory parameters as `rta_energy` (`periods`, `eps_in`, `eps_out`). Returns `{'R', 'T', 'A', 'Atot', 'angles'}`.
+Computes the RTA spectra as a function of the **angle of incidence**, at a fixed energy. Takes the same parameters as `rta_energy` (`periods`, `eps_in`, `eps_out`, ...). Returns `{'R', 'T', 'A', 'Atot', 'angles'}`.
 
 #### `fields(energy, theta=0, nx=80, nz=80, kx=None, params=None, absolute=False, symmetry=True)`
 
@@ -243,8 +243,8 @@ Summary table of the calculation parameters shared by the core functionalities (
 | `energy` | energy range | ✔ | ✔ | ✔ | Yes | —       |
 | `Lambda` | in-plane cell width | ✔ | ✔ | ✔ | No | 100 nm  |
 | `halfnpw` | (half) number of plane waves | ✔ | ✔ | ✔ | No | 0       |
-| `eps_in` | dielectric constant of the input medium | ✔ | ✔ | | Yes | —       |
-| `eps_out` | dielectric constant of the output medium | ✔ | ✔ | | Yes | —       |
+| `eps_in` | dielectric constant of the incidence medium (above the top layer; `theta` is measured in it) | ✔ | ✔ | | No | 1       |
+| `eps_out` | dielectric constant of the exit medium (below the bottom layer) | ✔ | ✔ | | No | 1       |
 | `extL_dist` | external spatial extension for field calculation | | ✔ | | Yes | —       |
 | `plot` | plot format | ✔ | ✔ | ✔ | No | no plot |
 | `file` | picture saving path | ✔ | ✔ | ✔ | No | —       |

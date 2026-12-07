@@ -121,14 +121,38 @@ def ref_value(v):
     return a
 
 
+# The .m files name the half spaces by engine port: RTA.m / SpecularAmplitudes.m take
+# (eps_in, eps_out) = (exit, incidence), stackFields*.m (eps_in, eps_out) = (incidence, exit).
+# enginepy takes (eps_inc, eps_exit) everywhere: (MATLAB name of eps_inc, of eps_exit).
+_HALF_SPACES = {'RTA': ('eps_out', 'eps_in'), 'SpecularAmplitudes': ('eps_out', 'eps_in'),
+                'stackFieldsTM': ('eps_in', 'eps_out'), 'stackFieldsTE': ('eps_in', 'eps_out'),
+                'stackFieldsCore': ('eps_in', 'eps_out')}
+
+
+def _python_half_spaces(fn, argnames, args):
+    """MATLAB (eps_in, eps_out) arguments -> enginepy (eps_inc, eps_exit), same positions."""
+    if fn not in _HALF_SPACES or 'eps_in' not in argnames:
+        return argnames, args
+    old = dict(zip(argnames, args))
+    i, j = argnames.index('eps_in'), argnames.index('eps_out')
+    argnames, args = list(argnames), list(args)
+    inc, ex = _HALF_SPACES[fn]
+    argnames[i], argnames[j] = 'eps_inc', 'eps_exit'
+    args[i], args[j] = old[inc], old[ex]
+    return argnames, args
+
+
 def load_case(name):
-    """-> dict(name, fn, kind, description, argnames, args (list), kwargs (dict), ref, elapsed, meta)."""
+    """-> dict(name, fn, kind, description, argnames, args (list), kwargs (dict), ref, elapsed, meta).
+
+    argnames / args follow enginepy (half spaces eps_inc, eps_exit; see _HALF_SPACES)."""
     inp = _load(INPUTS / f'{name}.mat')
     ref = _load(REFERENCE / f'{name}.mat')
     argnames = [str(a) for a in np.atleast_1d(inp['argnames'])]
     # a 1-element cell is squeezed by loadmat to its content: do not split it
     raw = [inp['args']] if len(argnames) == 1 else list(np.atleast_1d(np.asarray(inp['args'], dtype=object)))
     args = [convert_arg(n, v) for n, v in zip(argnames, raw)]
+    argnames, args = _python_half_spaces(str(inp['fn']), argnames, args)
     out = ref['out']
     return {
         'name': name, 'fn': str(inp['fn']), 'kind': str(inp['kind']),

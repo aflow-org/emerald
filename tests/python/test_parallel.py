@@ -34,11 +34,11 @@ def test_rta_grid_matches_per_kx_calls():
     kx = np.array([1e4, 3e5, 2e6])
     args = (kw['Lambda'], kw['periods'], mats, kw['top_layers'], kw['interior_layers'],
             kw['bottom_layers'])
-    g = E.rta_grid(*args, energy, kx, kw['eps_in'], kw['eps_out'], kw['halfnpw'],
+    g = E.rta_grid(*args, energy, kx, kw['eps_inc'], kw['eps_exit'], kw['halfnpw'],
                    'unpolarized', n_jobs=2)
     for i, k in enumerate(kx):
-        R, T, A, s, _, rAll = E.RTA(*args, energy, np.full(len(energy), k), kw['eps_in'],
-                                    kw['eps_out'], kw['halfnpw'], 'unpolarized')
+        R, T, A, s, _, rAll = E.RTA(*args, energy, np.full(len(energy), k), kw['eps_inc'],
+                                    kw['eps_exit'], kw['halfnpw'], 'unpolarized')
         np.testing.assert_array_equal(g['R'][i], R[:, 0])
         np.testing.assert_array_equal(g['T'][i], T[:, 0])
         np.testing.assert_array_equal(g['rx'][i, :, :, 0], rAll['rx'][:, :, 0])

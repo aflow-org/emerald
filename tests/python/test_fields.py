@@ -4,7 +4,7 @@
   norm-based relative error <= 1e-8, max pointwise error (scaled by max |ref|) <= 1e-8;
 * fields_TM_evanescent: Sz is Inf/NaN by construction (incident flux 0) as in MATLAB;
 * physics, independent of MATLAB: Sz = 1 - R in the incidence region and T in the exit
-  region vs the Python RTA (eps_reg = 0), also with eps_in != eps_out; continuity of the
+  region vs the Python RTA (eps_reg = 0), also with eps_inc != eps_exit; continuity of the
   tangential fields at every interface; flux conservation in a lossless grating;
 * local functions and the engine.py adapter.
 """
@@ -102,23 +102,22 @@ def test_tangential_continuity(name):
         assert jump <= 1e-9 * np.max(np.abs(f)), k
 
 
-def _rta(kw, pol, eps_in_rta, eps_out_rta):
+def _rta(kw, pol):
     return E.RTA(kw['Lambda'], kw['periods'], kw['materials'], kw['top_layers'],
                  kw['interior_layers'], kw['bottom_layers'], kw['energy'], kw['kpar'],
-                 eps_in_rta, eps_out_rta, kw['halfnpw'], pol, eps_reg=0.0)
+                 kw['eps_inc'], kw['eps_exit'], kw['halfnpw'], pol, eps_reg=0.0)
 
 
 @pytest.mark.parametrize('name', ['fields_TM_hmm', 'fields_TE_hmm', 'fields_TM_aniso_slab',
                                   'fields_TM_aniso_agsic'])
 def test_Sz_vs_rta(name):
-    """Sz(incidence) = 1 - R = 1 - |r|^2, Sz(exit) = T from the flux-normalized RTA.
-    stackFieldsCore calls the incidence medium eps_in, RTA calls it eps_out."""
+    """Sz(incidence) = 1 - R = 1 - |r|^2, Sz(exit) = T from the flux-normalized RTA."""
     case = refs.load_case(name)
     kw = case['kwargs']
     pol = 'TM' if case['fn'] == 'stackFieldsTM' else 'TE'
     out = run_case(case)
     Sz = out['Sz'].ravel()
-    R, T, _, _, _, rAll = _rta(kw, pol, kw['eps_out'], kw['eps_in'])
+    R, T, _, _, _, rAll = _rta(kw, pol)
     r = rAll['rx' if pol == 'TM' else 'ry'][0, 0]
     assert abs(Sz[0] - (1 - R[0, 0])) <= 1e-6
     assert abs(Sz[-1] - T[0, 0]) <= 1e-6
@@ -137,7 +136,7 @@ def lay(a, d, b='', fg=1.0):
 @pytest.mark.parametrize('pol', ['TM', 'TE'])
 def test_different_half_spaces_vs_rta(pol):
     """Incidence from n = 1.5 onto a lossy slab, exit into air, 30 deg: the incident
-    flux normalization uses eps_in of the field solver = eps_out of RTA."""
+    flux normalization uses eps_inc in both solvers."""
     eps_inc, eps_exit = 2.25, 1.0
     m = {'s': mat(4 + 0.3j)}
     energy = np.array([0.4])
@@ -146,8 +145,8 @@ def test_different_half_spaces_vs_rta(pol):
     out = fn(1e-6, 1, m, [], [lay('s', 300)], [], energy, kpar, eps_inc, eps_exit, 0,
              8, 200, 200)
     Sz = out[5].ravel()
-    R, T, A, *_ = E.RTA(1e-6, 1, m, [], [lay('s', 300)], [], energy, kpar, eps_exit,
-                        eps_inc, 0, pol, eps_reg=0.0)
+    R, T, A, *_ = E.RTA(1e-6, 1, m, [], [lay('s', 300)], [], energy, kpar, eps_inc,
+                        eps_exit, 0, pol, eps_reg=0.0)
     assert abs(Sz[0] - (1 - R[0, 0])) < 1e-10
     assert abs(Sz[-1] - T[0, 0]) < 1e-10
     assert 0.05 < A[0, 0] < 0.95                         # a non-trivial case

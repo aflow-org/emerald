@@ -209,7 +209,7 @@ def _eps_matrix(materials, keys_A, keys_B, idx):
 
 
 def global_smatrix(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                   energy, kpar, eps_in, eps_out, halfnpw, eps_reg, idx):
+                   energy, kpar, eps_inc, eps_exit, halfnpw, eps_reg, idx):
     """SGlobal = SRf * Stot * STr for the points idx -> (SG, Kxn, k0, signs)."""
     halfnpw = int(halfnpw)
     idx = np.asarray(idx)
@@ -252,10 +252,8 @@ def global_smatrix(Lambda, periods, materials, top_layers, interior_layers, bott
     Stot = star(star(S_top, period_power(S_cell, periods, P, m)), S_bot)
 
     # half spaces without eps_reg (2026-11-06, as RTA.m)
-    eps_t = np.full((P, 1), eps_in, dtype=complex)
-    eps_r = np.full((P, 1), eps_out, dtype=complex)
-    STr = boundary(eps_t, Kxn, gap, 'T')
-    SRf = boundary(eps_r, Kxn, gap, 'R')
+    STr = boundary(np.full((P, 1), eps_exit, dtype=complex), Kxn, gap, 'T')
+    SRf = boundary(np.full((P, 1), eps_inc, dtype=complex), Kxn, gap, 'R')
     SG = star(star(SRf, Stot), STr)
 
     kA = [_key(s['epsA']) for s in interior_layers]
@@ -287,7 +285,7 @@ def _sglobal_matrix(SG):
 
 
 def rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-               energy, kpar, eps_in, eps_out, halfnpw, pol, eps_reg, idx):
+               energy, kpar, eps_inc, eps_exit, halfnpw, pol, eps_reg, idx):
     """Fast equivalent of RTA._rta_points (same raw outputs)."""
     halfnpw = int(halfnpw)
     Nh = 2 * halfnpw + 1
@@ -295,12 +293,12 @@ def rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_l
     N = len(layers)
     P = len(idx)
     SG, Kx, Kxn, signs = global_smatrix(Lambda, periods, materials, top_layers, interior_layers,
-                                        bottom_layers, energy, kpar, eps_in, eps_out, halfnpw,
+                                        bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw,
                                         eps_reg, idx)
     pol_list, weights = resolve_polarization(pol)
     npol = len(pol_list)
-    kzr = np.sqrt((eps_out - Kxn ** 2).astype(complex))     # = -Kzr (diagonal)
-    kzt = np.sqrt((eps_in - Kxn ** 2).astype(complex))      # = Kzt
+    kzr = np.sqrt((eps_inc - Kxn ** 2).astype(complex))     # = -Kzr (diagonal)
+    kzt = np.sqrt((eps_exit - Kxn ** 2).astype(complex))    # = Kzt
     kx_inc = Kxn[:, halfnpw]
     kz_inc = kzr[:, halfnpw]
 
@@ -337,12 +335,12 @@ def rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_l
 
 
 def spec_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
-                energy, kpar, eps_in, eps_out, halfnpw, idx, eps_reg=1e-3):
+                energy, kpar, eps_inc, eps_exit, halfnpw, idx, eps_reg=1e-3):
     """Fast equivalent of SpecularAmplitudes._spec_points."""
     halfnpw = int(halfnpw)
     Nh = 2 * halfnpw + 1
     SG, Kx, Kxn, _ = global_smatrix(Lambda, periods, materials, top_layers, interior_layers,
-                                    bottom_layers, energy, kpar, eps_in, eps_out, halfnpw,
+                                    bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw,
                                     eps_reg, idx)
     delta = np.zeros(Nh)
     delta[halfnpw] = 1

@@ -93,7 +93,7 @@ def test_agrees_with_stackFieldsCore_anisotropic(name, method):
     Sz = case['ref']['Sz']
     R, T, *_ = E.RTA(kw['Lambda'], kw['periods'], kw['materials'], kw['top_layers'],
                      kw['interior_layers'], kw['bottom_layers'], kw['energy'], kw['kpar'],
-                     kw['eps_in'], kw['eps_out'], kw['halfnpw'], 'TM', eps_reg=0.0,
+                     kw['eps_inc'], kw['eps_exit'], kw['halfnpw'], 'TM', eps_reg=0.0,
                      method=method)
     assert abs(1 - R[0, 0] - Sz[0]) / Sz[0] < 1e-10
     assert abs(T[0, 0] - Sz[-1]) / Sz[-1] < 1e-10
