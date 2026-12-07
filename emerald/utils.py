@@ -1,4 +1,4 @@
-# Copyright (C) 2026 AFLOW-EMERALD group
+# Copyright (C) 2026 AFLOW-EMERALD
 # This file is distributed under the terms of the
 # GNU General Public License v3.0 or later. See the file `LICENSE`
 # in the root directory of this repository or,
