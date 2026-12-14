@@ -1,5 +1,5 @@
 """Complex band structure k_z(E, kx) of a z-periodic stack of uniaxial layers by plane waves
-(Python-only: the corrected counterpart of bands2D_main.m, see EMERALD_MAP.md 5.4).
+(Python-only: the corrected counterpart of bands2D_main.m).
 
 Differences from bands2D_main / matD (literal port in bands2D_main.py):
 * TM and TE are solved separately (they are decoupled for a z-only profile). matD.m couples them in

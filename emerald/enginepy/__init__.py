@@ -1,7 +1,7 @@
 """Pure Python/NumPy port of the EMERALD MATLAB engine (RTA / SpecularAmplitudes chain,
 the stackFields* field solver and the band code; bands.py is the corrected band solver).
 
-One function per MATLAB file, same names and argument order (see EMERALD_MAP.md 5.1).
+One function per MATLAB file, same names and argument order.
 Literal translation of the current MATLAB behaviour, including its known issues;
 validated against the outputs of the MATLAB engine.
 """

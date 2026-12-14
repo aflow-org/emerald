@@ -173,7 +173,7 @@ Loads a multilayer structure definition from a YAML file and prepares it for RTA
 | `structure_name` | key of the structure to load | `None` |
 | `parameters` | dictionary overriding the default parameters (`Lambda`, `periods`, `epssup`, `epssub`, `epsA_coeff`, `halfnpw`) | see below |
 
-Internal defaults: `Lambda=1e-6`, `periods=1`, `epssup=1`, `epssub=1`, `epsA_coeff=1`, `halfnpw=0`. The legacy alias `periodi` → `periods` is supported.
+Internal defaults: `Lambda=1e-6`, `periods=1`, `epssup=1`, `epssub=1`, `epsA_coeff=1`, `halfnpw=0`.
 
 After initialization, the instance exposes, among others, the attributes: `layers_config`, `epsilon_data`, `interior_layers`, `top_layers`, `bottom_layers`, `period_thickness`, `defaults`, `defaults_list`.
 
@@ -189,7 +189,7 @@ Computes the **reflectance / transmittance / absorbance (RTA)** optical spectra 
 
 - `energy`: array (or single value) of energies in eV at which the spectrum is computed. If the points do not coincide with those of the dielectric-function dataset, the software performs polynomial interpolation.
 - `theta`: angle of incidence relative to the optical axis *z* (default 0°).
-- `params` (dictionary), relevant keys: `periods`/`periodi` (number of periods, required for a physical calculation), `Lambda` (in-plane cell width, default in nm), `halfnpw` (number of plane-wave half-harmonics), `eps_in`, `eps_out` (dielectric constants of the incidence medium, above the top layer, where `theta` is measured, and of the exit medium, below the bottom layer; default 1), `plot` (string combining `'R'`, `'T'`, `'A'`, `'f'` for axis formatting), `xlim`, `fontsize`, `file` (saves the figure), `not_close_plot`, `vertical_lines_off`.
+- `params` (dictionary), relevant keys: `periods` (number of periods, required for a physical calculation), `Lambda` (in-plane cell width, default in nm), `halfnpw` (number of plane-wave half-harmonics), `eps_in`, `eps_out` (dielectric constants of the incidence medium, above the top layer, where `theta` is measured, and of the exit medium, below the bottom layer; default 1), `plot` (string combining `'R'`, `'T'`, `'A'`, `'f'` for axis formatting), `xlim`, `fontsize`, `file` (saves the figure), `not_close_plot`, `vertical_lines_off`.
 
 Returns a dictionary: `{'R', 'T', 'Al' (per-layer absorbance), 'A'/'Atot', 's' (signs), 'energy'}`.
 

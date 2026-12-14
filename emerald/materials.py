@@ -351,7 +351,7 @@ def load_structure_layers(data, structure=None, predefined_inserted=None, materi
         if isinstance(key, int):
             if isinstance(layer, str):
                 # Shorthand one-line form, e.g. "1: air 50" -> material name + thickness.
-                # Only usable with a predefined ('predefined'/'predefiniti') material.
+                # Only usable with a predefined ('predefined') material.
                 parts = layer.split()
                 if len(parts) != 2:
                     raise Exception(
@@ -362,7 +362,7 @@ def load_structure_layers(data, structure=None, predefined_inserted=None, materi
                 if material_name not in predefined_list:
                     raise Exception(
                         f"Layer {key}: '{material_name}' is not a predefined material "
-                        f"(the shorthand form only works with materials listed in 'predefined'/'predefiniti')"
+                        f"(the shorthand form only works with materials listed in 'predefined')"
                     )
                 try:
                     thickness_val = float(thickness_str)

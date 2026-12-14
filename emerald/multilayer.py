@@ -250,7 +250,7 @@ class Multilayer:
         If emt=True, the interior stack is replaced by its single EMT-homogenized layer
         (see emt_epsilon); top/bottom layers and eps_in/eps_out are unaffected.
 
-        params['polarization'] (alias 'polarizzazione') selects the incident polarization,
+        params['polarization'] selects the incident polarization,
         forwarded as-is to RTA.m: 'TM'/'p' (default), 'TE'/'s', 'unpolarized' (incoherent
         50/50 TM+TE average, as for an unpolarized experimental source), a numeric angle in
         degrees for linear polarization at that angle from the TM axis (e.g. matching a
@@ -514,7 +514,7 @@ class Multilayer:
         """Compute reflectance/transmittance/absorbance vs. incidence angle, at fixed energy.
         If emt=True, the interior stack is replaced by its single EMT-homogenized layer
 
-        params['polarization'] (alias 'polarizzazione') selects the incident polarization;
+        params['polarization'] selects the incident polarization;
         see rta_energy() for accepted values.
         """
         if params is None:

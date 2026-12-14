@@ -35,7 +35,7 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
         method='fast'):
     """[R, T, A, signs, SGlobal, rAll] as returned by RTA.m.
 
-    Inputs as for the MATLAB engine (see EMERALD_MAP.md 2.2): materials resolved on the
+    Inputs as for the MATLAB engine: materials resolved on the
     energy grid (prepare_epsilon), layer lists of dicts {'epsA', 'epsB', 'thickness' [nm],
     'type', 'fg'}, energy [eV] and kpar [1/m] arrays of the same length.
     eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
