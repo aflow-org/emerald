@@ -39,7 +39,7 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
     energy grid (prepare_epsilon), layer lists of dicts {'epsA', 'epsB', 'thickness' [nm],
     'type', 'fg'}, energy [eV] and kpar [1/m] arrays of the same length.
     eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
-    ("T" port). RTA.m takes them as (eps_in, eps_out) = (exit, incidence).
+    ("T" port).
 
     Output shapes follow MATLAB: R, T (Nw, 1); A (Nw, max(N, 1)); signs (1, Nw);
     SGlobal: global S-matrix of the LAST energy point (4Nh x 4Nh); rAll: dict with
@@ -265,7 +265,7 @@ def resolve_polarization(pol):
     arr = np.asarray(pol)
     if np.issubdtype(arr.dtype, np.number) and arr.size == 1:
         # MATLAB requires double/single here (cosd errors on int64); the Python port
-        # accepts any real number. See tests/README.md issue 5.
+        # accepts any real number.
         theta = float(arr.reshape(-1)[0].real)
         return [np.array([_cosd(theta), _sind(theta)])], np.array([1.0])
     if np.issubdtype(arr.dtype, np.number) and arr.size == 2:

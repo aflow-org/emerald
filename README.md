@@ -41,12 +41,11 @@ AFLOW-EMERALD is installable as a standard Python package from a local clone of 
 ```bash
 git clone https://github.com/aflow-org/emerald.git
 cd emerald
-pip install .              # or: pip install -e ".[test]" for development (pytest, pyflakes)
+pip install .
 ```
 
 This installs also the Python dependencies automatically. EMERALD is pure Python (NumPy / SciPy):
-no MATLAB is needed (the MATLAB engine of earlier versions was removed in December 2026; its results are
-kept as regression references in `tests/reference`).
+no MATLAB is needed (the MATLAB engine of earlier versions was removed in December 2026).
 
 
 

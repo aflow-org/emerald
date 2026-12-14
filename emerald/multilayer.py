@@ -40,8 +40,7 @@ def half_spaces(params):
     """(eps_inc, eps_exit) from params, the same for every method (rta_energy, rta_angles,
     rta_grid, ellipsometry, fields): eps_in = incidence half space (next to the top layers),
     eps_out = exit half space (after the bottom layers); eps_inc / eps_exit are accepted as
-    aliases. Default 1 (vacuum). Until 2026-12-07 rta_energy, rta_angles, rta_grid and
-    ellipsometry took the incidence medium from eps_out.
+    aliases. Default 1 (vacuum).
     """
     return (float(get_alias(params, 'eps_in', 'eps_inc', default=1)),
             float(get_alias(params, 'eps_out', 'eps_exit', default=1)))

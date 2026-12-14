@@ -2,8 +2,8 @@
 the stackFields* field solver and the band code; bands.py is the corrected band solver).
 
 One function per MATLAB file, same names and argument order (see EMERALD_MAP.md 5.1).
-Literal translation of the current MATLAB behaviour, including its known issues
-(tests/README.md); validated against tests/reference by tests/python.
+Literal translation of the current MATLAB behaviour, including its known issues;
+validated against the outputs of the MATLAB engine.
 """
 from .getG import getG
 from .getf import getf

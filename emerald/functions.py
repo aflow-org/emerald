@@ -10,7 +10,7 @@
 #   materials.py      YAML / CSV / QE / refractiveindex.info loaders, layers, prepare_epsilon
 #   plotting.py       plot_field, get_bloch_k, colour cycle, tick formatter
 #   constants.py      physical constants
-# `from emerald.functions import *` (used by notebooks and scripts) keeps giving every name it gave
+# from emerald.functions import * (used by notebooks and scripts) keeps giving every name it gave
 # before, including numpy / pandas / matplotlib aliases.
 # New code should import from the modules.
 

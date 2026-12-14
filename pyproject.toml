@@ -34,10 +34,6 @@ dependencies = [
     "jupyterlab",          # the tutorials in examples/ are notebooks
 ]
 
-# Tests: pip install -e ".[test]"; python -m pytest tests/python (see tests/python/README.md).
-[project.optional-dependencies]
-test = ["pytest", "pyflakes", "threadpoolctl"]
-
 [project.urls]
 Homepage = "https://github.com/aflow-org/emerald"
 Repository = "https://github.com/aflow-org/emerald"

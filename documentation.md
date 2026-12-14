@@ -106,7 +106,7 @@ Useful keys:
 
 Each system is an ordered sequence of layers, indexed by consecutive integers starting from `1`. The file describes **only the unit cell**: the number of periods is a parameter passed to the calculation functions, not to the YAML definition.
 
-**Homogeneous layer** — defined by `eps` (or `epsA`) and `d` (aliases: `thickness`, `spessore`, in nanometers):
+**Homogeneous layer** — defined by `eps` (or `epsA`) and `d` (alias: `thickness`, in nanometers):
 
 ```yaml
 sys2:
@@ -307,8 +307,7 @@ res["kz"]        # (Nk, Nw) complex Bloch k_z [1/m]; res["atl"] = k_z / (2 pi / 
 
 - The numerical engine is `emerald/enginepy` (pure NumPy/SciPy): RTA / SpecularAmplitudes (vectorized, closed forms
   for homogeneous layers, period doubling), the field solver and the band solvers. It was ported from the former
-  MATLAB engine (removed in December 2026) and is tested against its frozen outputs (`tests/reference`) and against
-  analytic results; see `tests/README.md`.
+  MATLAB engine (removed in December 2026) and validated against its outputs and against analytic results.
 - `n_jobs` in `params` splits a calculation over worker processes (useful for gratings and band maps).
 
 ---

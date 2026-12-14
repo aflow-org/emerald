@@ -1,6 +1,6 @@
 """Fast (vectorized) RTA / SpecularAmplitudes core: same physics as the literal port.
 
-Differences from the literal translation (results agree to round-off, see tests/python):
+Differences from the literal translation (results agree to round-off):
 1. All energy points are solved together: arrays carry a leading point axis P.
 2. Closed form for laterally homogeneous layers and for the half spaces. With the eigenvector
    basis W = I (any eigenbasis gives the same observables), P*Q of a homogeneous layer is

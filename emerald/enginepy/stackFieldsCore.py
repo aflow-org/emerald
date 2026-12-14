@@ -1,14 +1,13 @@
 """Port of stackFieldsCore.m: field maps in a 1D-periodic multilayer (one energy, one kpar).
 
 Literal port, including the local functions regionModes, stepConvolution, forwardRoot,
-slabS, interfaceS, portWaves. Conventions as in MATLAB (see stackFieldsCore.m, where the
-half spaces are called eps_in / eps_out):
+slabS, interfaceS, portWaves. Conventions as in MATLAB (see stackFieldsCore.m):
   * materials used as stored (Im eps > 0 = loss, exp(-i w t)), no eps_reg;
   * incidence half space eps_inc (next to the top layers), exit half space eps_exit;
   * TM: U = Hy (Z0*H), V = Ex, W = Ez; eps_x by the inverse (Li) rule, eps_z by Laurent;
   * TE: U = Ey, V = Hx, W = Hz; only eps_x is used;
   * Sz normalized by the incident flux: Inf/NaN for evanescent incidence (incident flux 0),
-    exactly as MATLAB (tests/README.md, fields_TM_evanescent).
+    exactly as MATLAB.
 Outputs have the MATLAB shapes: x (1, nx), z (1, nz), fields (nx, nz), Sz (1, nz),
 er (2, N+2).
 """

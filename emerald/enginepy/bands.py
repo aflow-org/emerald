@@ -13,7 +13,7 @@ Differences from bands2D_main / matD (literal port in bands2D_main.py):
   with the smallest Im k_z (the other forward eigenvalues are its copies k_z + m 2pi/Lz and truncation
   modes), instead of sort_vector's "smallest of the upper half by real part".
 * k0 = E * EV_TO_K0 (5067730 in the MATLAB band code); kx = 0 is allowed.
-Converges to bloch.bloch_kz (transfer matrix, exact) as Q grows (tests/python/test_bands.py).
+Converges to bloch.bloch_kz (transfer matrix, exact) as Q grows.
 """
 import numpy as np
 

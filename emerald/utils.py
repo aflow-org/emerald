@@ -5,7 +5,7 @@
 # http://github.com/aflow-org/emerald/LICENCE.
 #
 # Written by Stefano Campanaro <stefano@campanaro.net>, 2026
-# utils.py -- small generic helpers: casts, key aliases (English / original Italian YAML keywords),
+# utils.py -- small generic helpers: casts, key aliases,
 # run-length encoding, local extrema.
 import numpy as np
 import pandas as pd
@@ -18,11 +18,7 @@ def vector(x):
 
 
 def get_alias(d, *keys, default=None):
-    """Fetch the first present key from a dict.
-    Lets configuration/YAML dictionaries be read with either the new English keywords
-    or the original Italian keywords (e.g. get_alias(layer, 'thickness', 'spessore')), so old
-    YAML description files keep working unchanged.
-    """
+    """Value of the first of `keys` present in d, else default."""
     for key in keys:
         if key in d:
             return d[key]

@@ -1,0 +1,56 @@
+# Structures of the examples of Chapter 2 of the thesis (AFLOW-EMERALD v1.0), used by tutorial3.ipynb.
+predefined:
+  prepath: data            # relative to the working directory: run the notebook from examples/
+  air: 1
+  TiO2: TiO2.csv           # dispersive dielectric functions (literature datasets)
+  SiO2: SiO2.csv
+  TiO2_const: 4.97         # constant real permittivities (average in the visible / near IR)
+  SiO2_const: 2.02
+  Ag_C:                    # silver, Ciesielski (refractiveindex.info): HMM and grating
+    shelf: main
+    book: Ag
+    page: Ciesielski
+  Ag_J:                    # silver, Johnson & Christy (refractiveindex.info): SPP example
+    shelf: main
+    book: Ag
+    page: Johnson
+  TaTO: TaTO.csv           # Ta:TiO2 from Quantum ESPRESSO (Bursi et al.): 6 cat.% Ta
+  TaTO_Oi: TaTO_Oi.csv     # 9 cat.% Ta + O interstitial
+  TaTO_VTi: TaTO_VTi.csv   # 16 cat.% Ta + Ti vacancy
+  TaTO_VTi_Oi: TaTO_VTi_Oi.csv   # 16 cat.% Ta + Ti vacancy + O interstitial
+
+pc_const:                  # TiO2/SiO2 photonic crystal, constant permittivities (Fig. 4a, 7a)
+  1: SiO2_const 60
+  2: TiO2_const 60
+
+pc:                        # same, dispersive permittivities (Fig. 4b, 6a)
+  1: SiO2 60
+  2: TiO2 60
+
+ag_grating:                # 15 nm Ag / air grating, filling factor 0.5 (period Lambda = 100 nm, in params)
+  1:
+    epsA: Ag_C
+    epsB: air
+    fg: 0.5
+    d: 15
+
+hmm:                       # Ag/TiO2 hyperbolic metamaterial with the grating on top (Fig. 4c, 6b)
+  prepend: ag_grating
+  1: TiO2 25
+  2: Ag_C 25
+
+hmm_cell:                  # its periodic cell alone (Fig. 7b)
+  1: TiO2 25
+  2: Ag_C 25
+
+spp:                       # 41 nm Ag film for the Kretschmann configuration (Fig. 5a, 5b)
+  1: Ag_J 41
+
+tato:                      # 100 nm Ta:TiO2 layers (Fig. 5c, 5d)
+  1: TaTO 100
+tato_oi:
+  1: TaTO_Oi 100
+tato_vti:
+  1: TaTO_VTi 100
+tato_vti_oi:
+  1: TaTO_VTi_Oi 100

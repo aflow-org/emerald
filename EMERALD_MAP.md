@@ -5,7 +5,7 @@ does, its inputs/outputs, what it calls and who calls it, and whether it is part
 **current workflow** or kept only for **legacy** reasons.
 
 Generated 2026-10-19 from branch `atlas6` (commit `0b1c68d` + uncommitted changes), by
-static analysis (AST / call scan over `emerald/`, `examples/`, `tests/`) plus manual
+static analysis (AST / call scan over `emerald/`, `examples/`) plus manual
 reading and runtime probes. Line numbers are indicative; re-check before editing.
 
 ---
@@ -27,9 +27,7 @@ Rules of thumb:
 - Do **not** edit `*.bak`, `*.before-*`, `emerald/bak/`: they are snapshots.
 - The numerical core is `emerald/enginepy` (pure Python). The MATLAB engine it was ported from was removed on
   2026-12-03 (in earlier commits of this repository); section 5 still describes its `.m` files, whose names and behaviour the
-  enginepy functions keep, and their outputs are frozen in tests/reference.
-- Regression data for the engine and the front-end live in `tests/` (see `tests/README.md`).
-  Run them after any change to physics code.
+  enginepy functions keep.
 - Band structures (section 3.7): `Multilayer.bands2D` (corrected Python solver by default, or the literal
   bands2D_main.m behaviour on either backend) and `bands1D`; ported 2026-12-02.
 
@@ -53,7 +51,6 @@ src/
     config.default.yml         DB settings (use_database: false); copy to config.yml to override
     *.bak, *.before-*, bak/    LEGACY snapshots: ignore
   examples/                    tutorials (ipynb), TaC/SiC and Ag/SiC thermal runs, data CSVs
-  tests/                       regression references (engine-level .mat + EMERALD-level YAML/CSV)
   documentation.md, README.md  user docs
 ```
 
@@ -101,8 +98,8 @@ deps (`pip install -e ".[test]"`); no MATLAB is needed.
 | `kpar`, `kx` | 1/m; energy->k0 factor e/(hbar c) = 5067730.716156395 everywhere (since 2026-12-02): Python `emerald/constants.py` `EV_TO_K0` (also `functions.conversion_factor`, thermo, nearfield, snapshots, enginepy), the former MATLAB engine hard-coded the same digits; only the literal band port (enginepy bands2D_main / bands1D) keeps `5067730` |
 | angles | degrees in the Python API |
 | `halfnpw` | harmonics kept: -halfnpw..+halfnpw (Nh = 2*halfnpw+1) |
-| time convention | materials stored with Im(eps) > 0 = loss (exp(-i w t)). `RTA.m`/`SpecularAmplitudes.m` use `conj(eps) - 1i*eps_reg` for the layers (eps_reg = 1e-3 artificial loss for regularization; not applied to the half spaces eps_in/eps_out since 2026-11-06); `stackFieldsCore.m` uses eps as stored |
-| incidence side | front-end `params`: `eps_in` = incidence medium (next to the top layers, angle measured in it), `eps_out` = exit medium, in every method; enginepy (RTA, SpecularAmplitudes, rta_grid, fast, stackFields*): arguments `eps_inc`, `eps_exit` in this order (since 2026-12-07). The former .m files took `(eps_in, eps_out)` = (exit, incidence) in `RTA.m`/`SpecularAmplitudes.m` ("T"/"R" ports) and (incidence, exit) in `stackFields*.m`; `tests/python/refs.py` translates the frozen inputs |
+| time convention | materials stored with Im(eps) > 0 = loss (exp(-i w t)). `RTA.m`/`SpecularAmplitudes.m` use `conj(eps) - 1i*eps_reg` for the layers (eps_reg = 1e-3 artificial loss for regularization; not applied to the half spaces eps_inc/eps_exit since 2026-11-06); `stackFieldsCore.m` uses eps as stored |
+| incidence side | front-end `params`: `eps_in` = incidence medium (next to the top layers, angle measured in it), `eps_out` = exit medium, in every method; enginepy (RTA, SpecularAmplitudes, rta_grid, fast, stackFields*): arguments `eps_inc`, `eps_exit` in this order |
 | `Hy` from fields | returned as Z0*H/k0 (convention of the former fields_tm.m) |
 
 ### 2.2 Core data structures
@@ -116,7 +113,7 @@ predefined:
   air: 1                   # constant (type 2)
 MyStack:
   prepend: OtherStructure  # its interior layers become top_layers  (also include_ep)
-  1: {eps: SiC_lorentz, d: 20}            # d = thickness [nm] (aliases thickness/spessore)
+  1: {eps: SiC_lorentz, d: 20}            # d = thickness [nm] (alias thickness)
   2: {epsA: SiC_lorentz, epsB: air, fg: 0.5, d: 1000}   # grating layer (epsA/epsB: name or number)
   3: "air 50"              # shorthand 'material thickness' (predefined only)
   append: OtherStructure   # bottom_layers
@@ -169,7 +166,7 @@ rta_angles / fields). Used by: `block2_figures.ipynb`.
   `method='corrected'` (default): `enginepy.bands.bloch_bands` (TM or TE, N uniaxial layers, exact Fourier
   coefficients, Li rules, Bloch mode = forward, first Brillouin zone, least decaying; converges to
   `bloch.bloch_kz`), `n_jobs`. `method='literal'`: `engine.bands2D_main` (bands2D_main.m or its Python port,
-  `params['backend']`), with the original behaviour and bugs (tests/README.md issue 11).
+  `params['backend']`), with the original behaviour and bugs.
   Returns kz (Nk, Nw), kz_norm, atl (Nw, Nk, the layout of the tutorial2 plots), [field], [G].
 - `Multilayer.bands1D(P, Q, path, eps1, eps2, backend)`: real bands along a k-path (bands1D.m or port).
 - `Multilayer.bands2Dz`: alias of bands2D(method='literal') returning (atl, field, G) (it used to call the
@@ -216,7 +213,7 @@ removed with the MATLAB engine on 2026-12-03.)
 
 | function | status | what it does | used by |
 |---|---|---|---|
-| `get_alias(d, *keys, default)` | ACTIVE | first present key (English/Italian aliases) | everywhere |
+| `get_alias(d, *keys, default)` | ACTIVE | first present key | everywhere |
 | `vector(x)` | INTERNAL | cast to complex ndarray | get_epsilon_from_* |
 | `complex_cast(inp)` | INTERNAL | str/number -> complex, accepts `i` suffix | get_epsilon_from_number |
 | `ensure_list(value)` / `ensure_array(x)` | INTERNAL | wrap scalars | epsilon_parser / Multilayer (emt*, fields) |
@@ -270,7 +267,7 @@ Common `params` keys: `periods` (alias `periodi`), `eps_in` / `eps_out` (inciden
 bloch_half_trace(eps_x, eps_z, thicknesses_nm, energy, kx, pol) -> cos(k_zB Lambda) (Nk, Nw); bloch_kz (Im >= 0);
 bloch_kz_map(file, m, ...); hyperbolic_bands (EMT bands 0/1/2, emt.effective_permittivity); _cell_permittivities(file, m,
 energy) -> eps_x, eps_z, thicknesses [nm] of the interior cell; mode_masks / cell_mode_masks (Bloch p/s, hyperbolic,
-band; lossless by default). Lengths in nm, values < 1e-3 nm rejected (`_nm_to_m`). Tests: tests/python/test_bloch.py.
+band; lossless by default). Lengths in nm, values < 1e-3 nm rejected (`_nm_to_m`).
 
 ### 4.4 Other Python files
 | file | status | notes |
@@ -280,7 +277,7 @@ band; lossless by default). Lengths in nm, values < 1e-3 nm rejected (`_nm_to_m`
 ## 5. Former MATLAB engine reference (`emerald/matlab_engine`, removed 2026-12-03)
 
 The `.m` files below are in earlier commits of this repository. enginepy keeps their names, arguments and behaviour
-(5.4), and their outputs are frozen in tests/reference. Statuses refer to the time of removal.
+(5.4). Statuses refer to the time of removal.
 
 Entry points called from Python: `RTA`, `SpecularAmplitudes`, `stackFieldsTM`
 (+ band functions). Everything else is internal.
@@ -307,7 +304,7 @@ Entry points called from Python: `RTA`, `SpecularAmplitudes`, `stackFieldsTM`
 
 | file | status | notes |
 |---|---|---|
-| `bands2D_main.m` | ACTIVE (literal reference) | `(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q)` -> `[atl, field, G]`; `parfor` over kx, `eig(matD(...))` per energy; profile = epsB.z of the first two layers (fourier1D_multi, 4000 samples), k0 = E * 5067730; atl = sort_vector's pick (tests/README.md issue 11: may be an unphysical TE mode) |
+| `bands2D_main.m` | ACTIVE (literal reference) | `(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q)` -> `[atl, field, G]`; `parfor` over kx, `eig(matD(...))` per energy; profile = epsB.z of the first two layers (fourier1D_multi, 4000 samples), k0 = E * 5067730; atl = sort_vector's pick (may be an unphysical TE mode) |
 | `matD.m` | ACTIVE (literal reference) | 4N x 4N eigenproblem [Ex; Ey; Hx; Hy]; TM block correct (Laurent inv([[eps]]) for eps_z), TE block wrong (`1j*eps - Kx^2`) |
 | `sort_vector.m` | ACTIVE (literal reference) | sorts by real part, returns the upper half and the index of its first element |
 | `get_epsilon.m` | ACTIVE (literal reference) | interp1 linear with extrapolation (nearest for one energy); key '0' = vacuum |
@@ -324,7 +321,7 @@ bands2D_v2.m, periodMultiplyer.m (its period-doubling logic lives in enginepy/fa
 
 | file | status | notes |
 |---|---|---|
-| `enginepy/<name>.py` | ACTIVE (backend 'python') | one function per MATLAB file, same name and argument order: getG, getf, joinMatrix4, splitMatrix4, star2, layerMatrix, precompute_indices, fourier1D_multi, get_epsconv, lookup_epsilon (j 0-based), boundarySMatrix, SMatrix, RTA (+ resolve_polarization), SpecularAmplitudes, stackFieldsCore (+ local regionModes, stepConvolution, forwardRoot, slabS, interfaceS, portWaves), stackFieldsTM, stackFieldsTE. Literal port of the current MATLAB behaviour (quirks listed in tests/python/README.md); validated vs tests/reference to <= 2e-12 |
+| `enginepy/<name>.py` | ACTIVE (backend 'python') | one function per MATLAB file, same name and argument order: getG, getf, joinMatrix4, splitMatrix4, star2, layerMatrix, precompute_indices, fourier1D_multi, get_epsconv, lookup_epsilon (j 0-based), boundarySMatrix, SMatrix, RTA (+ resolve_polarization), SpecularAmplitudes, stackFieldsCore (+ local regionModes, stepConvolution, forwardRoot, slabS, interfaceS, portWaves), stackFieldsTM, stackFieldsTE. Literal port of the current MATLAB behaviour; validated vs MATLAB to <= 2e-12 |
 | `enginepy/fast.py` | ACTIVE (default `method='fast'`) | vectorized engine: all points at once, closed-form diagonal S-matrices for homogeneous layers and half spaces (W = I), batched eig/solve for gratings, period doubling (periodMultiplyer logic). Agrees with the literal port to <= 3e-12; `method='literal'` keeps the line-by-line port as reference |
 | `enginepy/parallel.py` | ACTIVE | `n_jobs` keyword of RTA / SpecularAmplitudes: chunks of energy points on a persistent process pool, BLAS 1 thread per worker, bit-identical results |
 | `enginepy/grid.py` | ACTIVE | `rta_grid(..., energy, kx, ...)`: (Nk, Nw) grid in one RTA call (near-field-like workload) |
@@ -333,20 +330,19 @@ bands2D_v2.m, periodMultiplyer.m (its period-doubling logic lives in enginepy/fa
 `Multilayer.rta_grid(energy, kx, params, emt)`: whole (kx, energy) grid through enginepy.rta_grid
 (Python backend), the (kx, energy) workload of near-field reflection coefficients.
 
-Field solver ported in phase 3 (2026-11-06): stackFields* vs tests/reference <= 1.2e-12.
+Field solver ported in phase 3 (2026-11-06): stackFields* vs MATLAB <= 1.2e-12.
 Band code ported 2026-12-02 (phase 7):
 
 | file | status | notes |
 |---|---|---|
-| `enginepy/matD.py`, `sort_vector.py` (index 0-based), `get_epsilon.py`, `fourier1D.py`, `bands2D_main.py` (serial), `bands1D.py` (pbn 0-based; eigh when MATLAB takes the Cholesky path) | ACTIVE (literal) | vs tests/reference <= 3e-14 (atl, G, bands1D energies; Hy eigenvectors phase-aligned where the picked mode is TM) |
+| `enginepy/matD.py`, `sort_vector.py` (index 0-based), `get_epsilon.py`, `fourier1D.py`, `bands2D_main.py` (serial), `bands1D.py` (pbn 0-based; eigh when MATLAB takes the Cholesky path) | ACTIVE (literal) | vs MATLAB <= 3e-14 (atl, G, bands1D energies; Hy eigenvectors phase-aligned where the picked mode is TM) |
 | `enginepy/bands.py` | ACTIVE (corrected) | `bloch_bands(energy, kx, eps_x, eps_z, thicknesses, Q, pol, field, n_jobs)` -> kz (Nk, Nw) [1/m], kz_norm, Lz, Gz, [field]; `fourier_coefficients`. TE vs thermo.bloch_kz <= 1e-8 (Q = 20), TM 6e-4 (Q = 20) / 3e-5 (Q = 60) for metal/SiC up to 80 k0 (Laurent as matD: 2e-2 / 6e-3) |
 | `engine.bands2D_main`, `engine.bands1D` | ACTIVE | adapters (backend); bands1D pbn 0-based for both |
 
 ## 6. Known issues (summary)
 
-Details and evidence in `tests/README.md`.
 1. (fixed 2026-10-19) RTA.m: R/T power was not normalized by the incident flux off normal incidence.
-8. (fixed 2026-10-19) Front-end angle conversion now uses the incidence medium (`multilayer.kpar_from_angle`): eps_out for RTA/SpecularAmplitudes, eps_in for stackFields (which call the incidence half space eps_in). (fixed 2026-12-07) Naming: `params['eps_in']` is the incidence medium in every method (rta_energy, rta_angles, rta_grid and ellipsometry used `eps_out` before); the engine arguments are `eps_inc`, `eps_exit`.
+8. (fixed 2026-10-19) Front-end angle conversion uses the incidence medium `eps_in` (`multilayer.kpar_from_angle`).
 2. (fixed 2026-12-02) Integer polarization angle broke RTA.m (to_matlab_polarization now casts to float).
 3. (removed 2026-12-02) `Multilayer.epsilon` / `get_epsilon` / `get_epsilon_value` used the old data layout and failed; (fixed 2026-12-02: `bands2Dz` is an alias of bands2D, the remote templates are in emerald/templates); `delete_im` (fixed 2026-12-02) used to corrupt the material dicts.
 4. `examples/agsic/data/SiC_300K.csv` uses Im(eps) < 0.
@@ -354,7 +350,3 @@ Details and evidence in `tests/README.md`.
 7. (fixed 2026-10-19) RTA.m / SpecularAmplitudes.m used only `epsx`; now eps_z enters the TM block (layerMatrix 4th argument `epszconv`, SMatrix data fields `epszA`/`epszB`).
 6. (fixed 2026-12-02) Energy->k factor: one value e/(hbar c) (`emerald/constants.py`, same digits in the .m files); before, MATLAB/enginepy used 5067730.716, nearfield/thermo slightly different values (up to 6e-10 relative). Bands code (LEGACY) still uses 5067730.
 
-## 7. Tests
-- `tests/inputs`, `tests/reference`: engine-level inputs/outputs of the former MATLAB engine, incl. unit cases for SMatrix, star2, layerMatrix, ... (frozen: generated by tests/matlab/*.m of earlier commits of this repository).
-- `tests/emerald_cases`: same cases in EMERALD YAML/CSV format, run through the Python API (`run_cases.py`), cross-checked with the engine references (`compare_with_engine_refs.py`).
-- Bands: tests/inputs bands2D_* / bands1D_* / unit_matD / unit_sort_vector (MATLAB references), tests/python/test_bands.py.

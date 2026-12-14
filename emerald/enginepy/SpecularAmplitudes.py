@@ -17,7 +17,7 @@ def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, 
     """[rp0, rs0, Kxn0] (each (Nw, 1)) as returned by SpecularAmplitudes.m.
 
     eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
-    ("T" port). SpecularAmplitudes.m takes them as (eps_in, eps_out) = (exit, incidence).
+    ("T" port).
     Kxn0 is real (MATLAB returns a real double here); n_jobs and method as in RTA.
     """
     energy = np.atleast_1d(np.asarray(energy, dtype=float)).ravel()
