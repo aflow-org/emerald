@@ -2,7 +2,7 @@
 
 **ElectroMagnetic modes EngineeRing in Advanced LayereD materials**
 
-Document version: 1.0 —
+Document version: 2.0 —
 Repository: https://github.com/aflow-org/emerald · License: GPL-3.0-or-later
 
 ---
@@ -23,14 +23,24 @@ The entire Python application logic lives in a single module, `multilayer.py`, w
 
 | Component | Version |
 |---|---|
-| Python | ≥ 3.9 |
-| numpy | 2.1 |
-| scipy | 1.14 |
-| matplotlib | 3.9 |
-| PyYAML | 1.1 |
+| Python | ≥ 3.10 |
+| numpy | ≥ 2.1 |
+| scipy | ≥ 1.14 |
+| matplotlib | ≥ 3.9 |
+| pandas, PyYAML, mplcursors, refractiveindex | any recent version |
+| jupyterlab | any recent version (for the tutorial notebooks) |
 
+Install the package, with its dependencies, from a clone of the repository:
 
-No specific installation step is required: it is sufficient that Python and the listed libraries are available in the working environment (usage inside a Jupyter Notebook is recommended).
+```bash
+git clone https://github.com/aflow-org/emerald.git
+cd emerald
+pip install .
+```
+
+The tutorials are Jupyter notebooks in `examples/` (`cd examples && jupyter lab`). The examples below use
+`examples/systems.yml` and are meant to be run from the `examples/` folder, since the material data files in it are
+given relative to that folder (see section 3).
 
 ### 1.2 Package layout
 
@@ -53,7 +63,7 @@ emerald/
 ```python
 from emerald import Multilayer
 
-filepath = "systems.yaml"
+filepath = "systems.yml"
 structure = "sys1"
 
 mat = Multilayer(filepath, structure)
@@ -262,9 +272,9 @@ Summary table of the calculation parameters shared by the core functionalities (
 from emerald import Multilayer
 import numpy as np
 
-mat = Multilayer("systems.yaml", "sys2")
+mat = Multilayer("systems.yml", "sys2")
 res = mat.rta_energy(
-    energy=np.linspace(0.0, 4.5, 500),
+    energy=np.linspace(0.01, 4.5, 500),
     params={"periods": 5, "eps_in": 1, "eps_out": 1, "plot": "RTA"}
 )
 # res['R'], res['T'], res['A'], res['energy']

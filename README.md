@@ -36,7 +36,7 @@ AFLOW-EMERALD is part of the [AFLOW](https://aflow.org) ecosystem for computatio
 
 ## Getting Started
 
-AFLOW-EMERALD is installable as a standard Python package from a local clone of this repository:
+AFLOW-EMERALD requires Python ≥ 3.10 and is installable as a standard Python package from a local clone of this repository:
 
 ```bash
 git clone https://github.com/aflow-org/emerald.git
@@ -47,18 +47,27 @@ pip install .
 This installs also the Python dependencies automatically. EMERALD is pure Python (NumPy / SciPy):
 no MATLAB is needed (the MATLAB engine of earlier versions was removed in December 2026).
 
+The tutorials are Jupyter notebooks in `examples/` (`tutorial1.ipynb` to `tutorial4.ipynb`); open them with
+
+```bash
+cd examples
+jupyter lab
+```
+
 
 
 ### Minimal workflow
+
+Run from the `examples/` folder (the material data files in `systems.yml` are given relative to it):
 
 ```python
 from emerald import Multilayer
 import numpy as np
 
-mat = Multilayer("systems.yaml", "sys1")
-params={"periods": 5, "eps_in": 1, "eps_out": 1, "plot": "RTA"}
-energy=np.linspace(0, 4, 400)
-result = mat.rta_energy(energy, params)
+mat = Multilayer("systems.yml", "sys1")
+params = {"periods": 5, "eps_in": 1, "eps_out": 1, "plot": "RTA"}
+energy = np.linspace(0.01, 4, 400)
+result = mat.rta_energy(energy, params=params)
 ```
 
 Every simulation follows the same three steps: instantiate `Multilayer` against a YAML file describing the structure geometry, then call one of the four core functionalities:
@@ -71,7 +80,7 @@ Every simulation follows the same three steps: instantiate `Multilayer` against 
 System geometries — predefined materials, layer thicknesses, gratings, and block includes/prepends/appends — are described in a single YAML configuration file, which can hold multiple structures identified by unique keys. See the software documentation for the full configuration syntax and API reference.
 
 - 📖 **Documentation:** full API reference, YAML configuration syntax, and theoretical background — see `documentation.md` in this repository
-- 🗂️ **Examples:** worked examples for photonic crystals, hyperbolic metamaterials, and surface-plasmon interfaces are discussed in the reference publication
+- 🗂️ **Examples:** the tutorial notebooks in `examples/`, including the worked examples for photonic crystals, hyperbolic metamaterials and surface-plasmon interfaces of the reference publication (`tutorial3.ipynb`)
 
 
 ---
