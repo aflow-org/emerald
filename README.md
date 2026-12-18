@@ -92,5 +92,7 @@ Source code, documentation, example input files, and scripts to reproduce the si
 
 If you use AFLOW-EMERALD in published work, please cite:
 
-> S. Campanaro, L. Bursi, N. Anderson, S. Curtarolo, A. Calzolari,
-> *AFLOW-EMERALD: ElectroMagnetic modes EngineeRing in Advanced LayereD materials*, 2026, preprint.
+> S. Campanaro, L. Bursi, N. H. Anderson, S. Curtarolo, A. Calzolari,
+> *AFLOW-EMERALD: ElectroMagnetic modes EngineeRing in Advanced LayereD materials*,
+> Computational Materials Science **276**, 115104 (2027).
+> [doi:10.1016/j.commatsci.2026.115104](https://doi.org/10.1016/j.commatsci.2026.115104)
