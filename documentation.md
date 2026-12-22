@@ -207,6 +207,25 @@ Returns a dictionary: `{'R', 'T', 'Al' (per-layer absorbance), 'A'/'Atot', 's' (
 
 Computes the RTA spectra as a function of the **angle of incidence**, at a fixed energy. Takes the same parameters as `rta_energy` (`periods`, `eps_in`, `eps_out`, ...). Returns `{'R', 'T', 'A', 'Atot', 'angles'}`.
 
+#### `ellipsometry(energy, params=None, theta=0, kx=0)`
+
+Computes what a spectroscopic **ellipsometer** measures on the stack (laterally homogeneous stacks only) vs. energy, at
+a fixed angle of incidence `theta` (in the incidence medium `eps_in`, the ambient): the ellipsometric angles Psi and
+Delta, rho = r_p / r_s = tan(Psi) e^{i Delta}, and the pseudo-dielectric function ⟨ε⟩ of the two-phase
+(ambient/substrate) inversion. ⟨ε⟩ is the dielectric function of the sample only for a homogeneous half space; for a
+multilayer it is a re-parametrization of Psi and Delta.
+
+- `params`: as in `rta_energy` (`periods`, `eps_in`, `eps_out`, ...), plus `thickness_spread` (relative standard
+  deviation σ of the stack thickness over the light spot, default 0) and `spread_nodes` (default 201). With
+  σ > 0 all layer thicknesses are scaled by (1 + δ), δ ~ N(0, σ), and the reflected intensities |r_p|², |r_s|²,
+  r_p r_s* are averaged over δ: tan Psi = (⟨|r_p|²⟩ / ⟨|r_s|²⟩)^½, Delta = arg ⟨r_p r_s*⟩. This damps the
+  interference fringes of thick transparent stacks as in a measurement (2-3 % for a transparent stack ~2 µm
+  thick) and depolarizes the reflected light.
+
+Returns `{'Psi_deg', 'Delta_deg', 'rho', 'eps1', 'eps2', 'eps_pseudo', 'polarization_degree', 'rp', 'rs',
+'theta0_deg', 'energy'}`; `polarization_degree` is that of the reflected light (1 without thickness spread), `rp`, `rs`
+are the Fresnel coefficients of the nominal stack.
+
 #### `fields(energy, theta=0, nx=80, nz=80, kx=None, params=None, absolute=False, symmetry=True)`
 
 Reconstructs the **electromagnetic field profiles** (Hy, Ex, Ez, Poynting vector Sz) in real space along the stack, at a fixed energy and angle (or `kx`).

@@ -410,9 +410,16 @@ class Multilayer:
         Delta = arg(rho) (e.g. -67.5 deg for eps = 4 + 1i at 65 deg), <eps> with eps2 > 0 for absorbing samples.
         The angle is in the incidence medium eps_in (the ambient of the two-phase inversion).
 
+        params['thickness_spread'] (relative standard deviation sigma, default 0): non-uniformity of the stack
+        thickness over the light spot. All layer thicknesses are scaled by (1 + delta), delta ~ N(0, sigma), and the
+        reflected intensities |rp|^2, |rs|^2, rp rs* are averaged over delta (params['spread_nodes'] points within
+        +-3.5 sigma, default 201): tan Psi = sqrt(<|rp|^2> / <|rs|^2>), Delta = arg <rp rs*>. This damps the
+        interference fringes of thick transparent stacks, as in a measurement, and depolarizes the reflected light.
+
         Returns a dict: 'Psi_deg', 'Delta_deg', 'rho' (complex), 'eps1', 'eps2'
         (real/imag parts of the pseudo-dielectric function), 'eps_pseudo'
-        (complex), 'theta0_deg', 'energy'.
+        (complex), 'polarization_degree' (of the reflected light, 1 without thickness spread),
+        'rp', 'rs' (Fresnel coefficients of the nominal stack), 'theta0_deg', 'energy'.
         """
         if params is None:
             params = {}
@@ -441,25 +448,43 @@ class Multilayer:
         materials_data = prepare_epsilon(self.layers_config['materials'], energy)
         interior_layers = self.interior_layers
 
-        [rp0, rs0, Kxn0] = engine.SpecularAmplitudes(
-            Lambda, float(self.periods), materials_data, self.top_layers,
-            interior_layers, self.bottom_layers, energy, kpar,
-            eps_inc, eps_exit, float(params['halfnpw']), nargout=3,
-            backend=params.get('backend'), n_jobs=params.get('n_jobs', 1))
+        def amplitudes(scale):
+            """(rp, rs, Kxn0) with every layer thickness multiplied by scale."""
+            def scaled(layers):
+                return [dict(layer, thickness=layer['thickness'] * scale) for layer in layers]
+            [rp0, rs0, Kxn0] = engine.SpecularAmplitudes(
+                Lambda, float(self.periods), materials_data, scaled(self.top_layers),
+                scaled(interior_layers), scaled(self.bottom_layers), energy, kpar,
+                eps_inc, eps_exit, float(params['halfnpw']), nargout=3,
+                backend=params.get('backend'), n_jobs=params.get('n_jobs', 1))
+            # Engine r (exp(+i w t)) -> Fresnel coefficients in the exp(-i w t) convention of the stored materials,
+            # r_p = (eps2 kz1 - eps1 kz2)/(eps2 kz1 + eps1 kz2): rho = r_p / r_s, Delta = arg(rho), and the
+            # two-phase inversion below gives <eps> = eps1 + i eps2 with eps2 > 0 for an absorbing sample.
+            rs, rp = engine.to_fresnel_convention(np.array(rs0).flatten().astype(complex),
+                                                  np.array(rp0).flatten().astype(complex))
+            return rp, rs, np.array(Kxn0).flatten().astype(complex)
 
-        rp0 = np.array(rp0).flatten().astype(complex)
-        rs0 = np.array(rs0).flatten().astype(complex)
-        Kxn0 = np.array(Kxn0).flatten().astype(complex)
-
-        # --- Ellipsometry post-processing (pure Python, no MATLAB involved) ---
-        # Engine r (exp(+i w t)) -> Fresnel coefficients in the exp(-i w t) convention of the stored materials,
-        # r_p = (eps2 kz1 - eps1 kz2)/(eps2 kz1 + eps1 kz2): rho = r_p / r_s, Delta = arg(rho), and the two-phase
-        # inversion below gives <eps> = eps1 + i eps2 with eps2 > 0 for an absorbing sample (fixed 2026-12-03:
-        # rho was conjugated, i.e. Delta had the opposite sign and eps2 < 0).
-        rs, rp = engine.to_fresnel_convention(rs0, rp0)
-        rho = rp / rs
-        Psi = np.arctan(np.abs(rho))
-        Delta = np.angle(rho)
+        rp, rs, Kxn0 = amplitudes(1.0)
+        sigma = float(params.get('thickness_spread', 0))
+        if sigma < 0:
+            raise ValueError("thickness_spread must be >= 0")
+        if sigma > 0:
+            # incoherent average over a Gaussian spread of the stack thickness: intensities, not amplitudes
+            delta = np.linspace(-3.5, 3.5, int(params.get('spread_nodes', 201))) * sigma
+            weights = np.exp(-0.5 * (delta / sigma) ** 2)
+            weights /= weights.sum()
+            Ip = np.zeros(len(energy)); Is = np.zeros(len(energy)); X = np.zeros(len(energy), dtype=complex)
+            for d, w_d in zip(delta, weights):
+                rp_d, rs_d, _ = amplitudes(1 + d)
+                Ip += w_d * np.abs(rp_d) ** 2
+                Is += w_d * np.abs(rs_d) ** 2
+                X += w_d * rp_d * np.conj(rs_d)
+        else:
+            Ip, Is, X = np.abs(rp) ** 2, np.abs(rs) ** 2, rp * np.conj(rs)
+        Psi = np.arctan(np.sqrt(Ip / Is))
+        Delta = np.angle(X)
+        rho = np.tan(Psi) * np.exp(1j * Delta)
+        polarization_degree = np.sqrt((Is - Ip) ** 2 + 4 * np.abs(X) ** 2) / (Is + Ip)
 
         # Two-phase (ambient/substrate) pseudo-dielectric-function inversion:
         #   <eps> = eps_amb * sin(theta0)^2 * (1 + tan(theta0)^2*((1-rho)/(1+rho))^2)
@@ -482,6 +507,9 @@ class Multilayer:
             'eps1': eps_pseudo.real,
             'eps2': eps_pseudo.imag,
             'eps_pseudo': eps_pseudo,
+            'polarization_degree': polarization_degree,
+            'rp': rp,
+            'rs': rs,
             'theta0_deg': np.degrees(theta0.real),
             'energy': energy,
         }
