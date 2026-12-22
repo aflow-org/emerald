@@ -16,6 +16,7 @@ import yaml
 from refractiveindex import RefractiveIndexMaterial
 from scipy.interpolate import interp1d
 
+from .constants import EV_TO_K0
 from .utils import add_bar, complex_cast, ensure_list, get_alias, numeric_dataframe, vector
 
 
@@ -143,6 +144,76 @@ def get_epsilon_from_csv(filepath):
     return result
 
 
+def _rii_n(formula_id, C, wl):
+    """Refractive index of the dispersion formulas 1-9 of refractiveindex.info (wl in um)."""
+    Cp = list(C) + [0.0] * 20
+    if formula_id == 1:      # Sellmeier
+        return np.sqrt(1 + Cp[0] + sum(C[i] * wl**2 / (wl**2 - C[i + 1]**2) for i in range(1, len(C) - 1, 2)))
+    if formula_id == 2:      # Sellmeier-2
+        return np.sqrt(1 + Cp[0] + sum(C[i] * wl**2 / (wl**2 - C[i + 1]) for i in range(1, len(C) - 1, 2)))
+    if formula_id == 3:      # polynomial
+        return np.sqrt(Cp[0] + sum(C[i] * wl**C[i + 1] for i in range(1, len(C) - 1, 2)))
+    if formula_id == 4:      # RefractiveIndex.INFO
+        nsq = Cp[0] + sum(Cp[i] * wl**Cp[i + 1] / (wl**2 - Cp[i + 2]**Cp[i + 3]) for i in (1, 5) if i < len(C))
+        return np.sqrt(nsq + sum(C[i] * wl**C[i + 1] for i in range(9, len(C) - 1, 2)))
+    if formula_id == 5:      # Cauchy
+        return Cp[0] + sum(C[i] * wl**C[i + 1] for i in range(1, len(C) - 1, 2))
+    if formula_id == 6:      # gases
+        return 1 + Cp[0] + sum(C[i] / (C[i + 1] - wl**-2.0) for i in range(1, len(C) - 1, 2))
+    if formula_id == 7:      # Herzberger
+        L = 1 / (wl**2 - 0.028)
+        return Cp[0] + Cp[1] * L + Cp[2] * L**2 + sum(C[i] * wl**(2 * (i - 2)) for i in range(3, len(C)))
+    if formula_id == 8:      # Retro
+        t = Cp[0] + Cp[1] * wl**2 / (wl**2 - Cp[2]) + Cp[3] * wl**2
+        return np.sqrt((2 * t + 1) / (1 - t))
+    if formula_id == 9:      # exotic
+        return np.sqrt(Cp[0] + Cp[1] / (wl**2 - Cp[2]) + Cp[3] * (wl - Cp[4]) / ((wl - Cp[4])**2 + Cp[5]))
+    raise ValueError(f"unknown refractiveindex.info formula {formula_id}")
+
+
+def get_epsilon_from_rii(filepath, samples=2000):
+    """Build an epsilon dataset from a material file of refractiveindex.info (the .yml of a database page, with
+    DATA entries 'tabulated nk', 'tabulated n', 'tabulated k' or 'formula 1'..'formula 9'; wavelengths in um).
+    n and k are interpolated linearly in wavelength (as the refractiveindex package does) onto the tabulated
+    wavelengths plus `samples` log-spaced points, and eps = (n + i k)^2 (Im eps > 0 = loss). Only the range where
+    both n and k are given is kept (k = 0 if the file has no k); it is stored as 'valid_range' [eV] for the range
+    check of prepare_epsilon."""
+    with open(filepath, encoding='utf-8') as f:
+        data = yaml.safe_load(f)
+    parts = {}           # 'n' / 'k' -> (function of wl, (wl_min, wl_max), tabulated wavelengths)
+    for entry in data['DATA']:
+        kind, _, sub = entry['type'].partition(' ')
+        if kind == 'tabulated':
+            table = np.array([[float(x) for x in row.split()] for row in entry['data'].strip().splitlines()
+                              if row.strip()])
+            table = table[np.argsort(table[:, 0])]
+            wl = table[:, 0]
+            for j, q in enumerate(sub, start=1):            # 'nk' -> n in column 1, k in column 2
+                parts[q] = (interp1d(wl, table[:, j]), (wl[0], wl[-1]), wl)
+        elif kind == 'formula':
+            C = [float(x) for x in entry['coefficients'].split()]
+            rng = entry.get('wavelength_range', entry.get('range'))
+            lo, hi = (float(x) for x in rng.split())
+            parts['n'] = (lambda w, fid=int(sub), C=C: _rii_n(fid, C, w), (lo, hi), np.array([lo, hi]))
+        else:
+            raise ValueError(f"{filepath}: unsupported DATA type {entry['type']!r}")
+    if 'n' not in parts:
+        raise ValueError(f"{filepath}: no refractive index n in DATA")
+    lo = max(p[1][0] for p in parts.values())
+    hi = min(p[1][1] for p in parts.values())
+    if lo >= hi:
+        raise ValueError(f"{filepath}: the n and k data have no common wavelength range")
+    wl = np.unique(np.concatenate([p[2] for p in parts.values()] + [np.geomspace(lo, hi, samples)]))
+    wl = wl[(wl >= lo) & (wl <= hi)]
+    n = parts['n'][0](wl)
+    k = parts['k'][0](wl) if 'k' in parts else 0.0
+    eps = vector((n + 1j * k) ** 2)
+    energy = 2 * np.pi * 1e6 / (EV_TO_K0 * wl)          # eV (wl in um)
+    order = np.argsort(energy)
+    return {'energy': vector(energy[order]), 'epsx': eps[order], 'epsz': eps[order], 'type': 1,
+            'valid_range': (float(energy.min()), float(energy.max())), 'source': str(filepath)}
+
+
 def get_epsilon_from_number(layer):
     """Build an epsilon dataset for a layer with a directly specified (possibly complex) dielectric constant."""
     if not isinstance(layer, dict):
@@ -178,6 +249,8 @@ def load_predefined(data):
             elif val in ('csv', 'def'):  # Load from a csv file named after the material
                 filepath = csv_prefix_path + material + '.csv'
                 res = get_epsilon_from_csv(filepath)
+            elif val.lower().endswith(('.yml', '.yaml')):  # material file of refractiveindex.info
+                res = get_epsilon_from_rii(csv_prefix_path + val)
             else:  # Load from a csv file with the given filename
                 filepath = csv_prefix_path + val
                 res = get_epsilon_from_csv(filepath)
@@ -275,6 +348,15 @@ def prepare_epsilon(materials, energy):
 
         elif mat_type == 1 and len(np.atleast_1d(mat['energy'])) > 1:
             # Tabulated dispersive material (csv/.dat-sourced): interpolate onto the target grid.
+            # A refractiveindex.info file has a valid range, checked as for the database.
+            if 'valid_range' in mat:
+                lo, hi = mat['valid_range']
+                if np.min(energy_target) < lo * (1 - 1e-9) or np.max(energy_target) > hi * (1 + 1e-9):
+                    raise ValueError(
+                        f"Material '{name}' ({mat['source']}): requested energy range "
+                        f"[{np.min(energy_target)}, {np.max(energy_target)}] eV is outside the material's valid "
+                        f"range [{lo}, {hi}] eV."
+                    )
             epsx = _interp_complex(mat['energy'], mat['epsx'], energy_target)
             epsz = _interp_complex(mat['energy'], mat['epsz'], energy_target)
 

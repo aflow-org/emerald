@@ -82,10 +82,11 @@ The YAML file is organized into two main sections: **predefined materials** and 
 
 ### 3.1 Materials section (`predefined`)
 
-Each material can be defined in three ways:
+Each material can be defined in these ways:
 
 - **numerical dielectric constant** (real or complex): `Ag: -14.4204+1.064j`
 - **CSV file** with columns `energy, eps` (or `energy, epsx, epsz` for anisotropic materials): `Au: gold.csv` or `SiO2: csv` (shortcut → `SiO2.csv`)
+- **refractiveindex.info material file** (the `.yml` file of a page of the refractiveindex.info database, downloaded and put in the data folder; works offline): `Ag2: Ag_Johnson.yml`. Tabulated n, k and the dispersion formulas 1-9 are supported; energies outside the range of the file raise an error
 - **Quantum ESPRESSO output** (`epsilon.x`): `GaAs: qe` (shortcut) or with explicit parameters:
 
 ```yaml
@@ -105,6 +106,7 @@ predefined:
     shelf: main         # refractiveindex.info database
     book: Ag
     page: Johnson
+  Ag2: Ag_Johnson.yml  # refractiveindex.info material file in the data folder
 ```
 
 Useful keys:
