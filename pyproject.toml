@@ -30,7 +30,7 @@ dependencies = [
     "pandas",
     "PyYAML",
     "mplcursors",
-    "refractiveindex",
+    "refractiveindex>=1.2",   # 1.2 includes the database: no download from refractiveindex.info
     "jupyterlab",          # the tutorials in examples/ are notebooks
 ]
 
