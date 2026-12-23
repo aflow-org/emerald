@@ -1,30 +1,24 @@
-"""Fast (vectorized) RTA / SpecularAmplitudes core: same physics as the literal port.
-
-Differences from the literal translation (results agree to round-off):
-1. All energy points are solved together: arrays carry a leading point axis P.
-2. Closed form for laterally homogeneous layers and for the half spaces. With the eigenvector
-   basis W = I (any eigenbasis gives the same observables), P*Q of a homogeneous layer is
-   diagonal, V = Q / Lambda is block anti-diagonal with diagonal blocks, and every block of the
-   layer S-matrix (gap-reference formulation of SMatrix.m) is diagonal: the S-matrix reduces to
-   independent 2x2 problems per harmonic and polarization, i.e. elementwise array operations.
-   The gap modes use the same closed form (Wg = I) instead of MATLAB's permuted eigh basis.
-3. Star products of diagonal S-matrices stay elementwise; consecutive homogeneous layers are
-   combined in that form before meeting a grating layer (batched eig / solve).
-4. Repeated periods by binary doubling (periodMultiplyer.m): log2(periods) star products.
-An S-matrix is a tuple (S11, S12, S21, S22): either "diagonal" blocks (P, m) or full
-blocks (P, m, m), with m = 2*Nh.
 """
+Default RTA solver (method='fast'): same physics as the literal port of the MATLAB
+engine, results equal to round-off.
+- all energies solved together;
+- homogeneous layers and half spaces in closed form (diagonal S-matrices, elementwise operations);
+  only grating layers need eig / solve;
+- repeated periods by binary doubling.
+An S-matrix is a tuple (S11, S12, S21, S22) of diagonal (P, m) or full (P, m, m) blocks, m = 2*Nh,
+where Nh = 2*halfnpw + 1 the number of plane waves.
+"""
+
 import numpy as np
 
+from ..constants import EV_TO_K0 as CONVERSION_FACTOR, NM
 from .fourier1D_multi import _matlab_linspace, _square
 from .RTA import _layer_stack, _key, resolve_polarization
 
-NM = 1e-9
-from ..constants import EV_TO_K0 as CONVERSION_FACTOR
 FOURIER_STEPS = 400
 
 
-# ------------------------------------------------------------------ S-matrix algebra
+# ========== S-matrix algebra ==========
 
 def _is_diag(S):
     return S[0].ndim == 2
@@ -66,7 +60,7 @@ def star(SA, SB):
 
 
 def star_chain(Ss, P, m):
-    """S_1 * S_2 * ... (left to right); identity for an empty list."""
+    """S_1 * S_2 * ... (left to right). Identity for an empty list."""
     out = _identity(P, m)
     for S in Ss:
         out = star(out, S)
@@ -86,7 +80,7 @@ def period_power(S, periods, P, m):
     return out
 
 
-# ------------------------------------------------------------------ layers
+# ========== layers ==========
 
 def _gap_modes(Kxn):
     """Closed-form gap (vacuum) modes, W = I: lambda and the two diagonal blocks of V."""
@@ -191,7 +185,7 @@ def grating_layer(epsA, epsB, epszA, epszB, fg, D, k0, Kxn, gap, Lambda, halfnpw
     return (S11, S12, S12, S11)
 
 
-# ------------------------------------------------------------------ stack
+# ========== stack ==========
 
 def _eps_matrix(materials, keys_A, keys_B, idx):
     """epsx, epsz of A and B per point and layer -> four (P, N) arrays (lookup_epsilon,

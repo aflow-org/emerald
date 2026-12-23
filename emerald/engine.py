@@ -99,7 +99,7 @@ def stackFieldsTE(Lambda, periods, materials, top_layers, interior_layers, botto
                    backend)
 
 
-# ----------------------------------------------------------------------------- bands
+# ========== bands ==========
 def bands2D_main(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q, backend=None):
     """[atl, field, G]: literal port of the former bands2D_main.m (enginepy.bands2D_main)."""
     get_backend(backend)

@@ -9,7 +9,7 @@ from .splitMatrix4 import splitMatrix4
 from .star2 import star2
 from .RTA import _layer_stack, _key, _ldiv
 from . import parallel
-from ..constants import EV_TO_K0
+from ..constants import EV_TO_K0, NM
 
 
 def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
@@ -39,7 +39,6 @@ def SpecularAmplitudes(Lambda, periods, materials, top_layers, interior_layers, 
 
 def _spec_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
                  energy, kpar, eps_inc, eps_exit, halfnpw, idx):
-    nm = 1e-9
     conversion_factor = EV_TO_K0
     halfnpw = int(halfnpw)
     layers = _layer_stack(top_layers, interior_layers, bottom_layers, periods)
@@ -67,7 +66,7 @@ def _spec_points(Lambda, periods, materials, top_layers, interior_layers, bottom
         epszB = np.conj(epszB) - 1j * eps_reg
 
         # uniaxial layers: eps_z enters the TM block (layerMatrix)
-        data = [{'D': thicknesses[i] * nm, 'fg': f[i], 'epsA': epsxA[i], 'epsB': epsxB[i],
+        data = [{'D': thicknesses[i] * NM, 'fg': f[i], 'epsA': epsxA[i], 'epsB': epsxB[i],
                  'epszA': epszA[i], 'epszB': epszB[i]}
                 for i in range(N)]
 

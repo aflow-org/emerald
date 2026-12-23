@@ -8,7 +8,7 @@ from .joinMatrix4 import joinMatrix4
 from .splitMatrix4 import splitMatrix4
 from .star2 import star2
 from . import parallel
-from ..constants import EV_TO_K0
+from ..constants import EV_TO_K0, NM
 
 
 def _ldiv(A, B):
@@ -86,7 +86,6 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
 def _rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
                 energy, kpar, eps_inc, eps_exit, halfnpw, pol, eps_reg, idx):
     """Body of RTA.m for the energy points `idx` (0-based). Returns raw arrays."""
-    nm = 1e-9
     conversion_factor = EV_TO_K0
     halfnpw = int(halfnpw)
     layers = _layer_stack(top_layers, interior_layers, bottom_layers, periods)
@@ -129,7 +128,7 @@ def _rta_points(Lambda, periods, materials, top_layers, interior_layers, bottom_
         signs[jj] = (np.prod(np.real(epszB_int)) > 0) * 2 - 1
 
         # uniaxial layers: eps_z enters the TM block (layerMatrix)
-        data = [{'D': thicknesses[i] * nm, 'fg': f[i], 'epsA': epsxA[i], 'epsB': epsxB[i],
+        data = [{'D': thicknesses[i] * NM, 'fg': f[i], 'epsA': epsxA[i], 'epsB': epsxB[i],
                  'epszA': epszA[i], 'epszB': epszB[i]}
                 for i in range(N)]
 

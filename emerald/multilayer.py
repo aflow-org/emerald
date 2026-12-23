@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from .emt import effective_permittivity
-from .constants import DEG as deg, EV_TO_K0 as conversion_factor
+from .constants import DEG as deg, EV_TO_K0 as conversion_factor, NM
 from .materials import load_predefined, load_structure_layers, prepare_epsilon, read_yaml
 from .plotting import formatter, get_bloch_k, plot_field
 from .utils import ensure_array, get_alias, run_length_encode
@@ -677,7 +677,7 @@ class Multilayer:
         if font := params.get('fontsize'):
             plt.rcParams.update({'font.size': font})
         if params.get('kb', False):
-            kb = get_bloch_k(result, round(nx / 2), extL * 1e-9,
+            kb = get_bloch_k(result, round(nx / 2), extL * NM,
                              plot=get_alias(params, 'kb_plot', 'kb_grafico', default=False))
             result['kb'] = kb
         if plot_kind:
@@ -699,7 +699,7 @@ class Multilayer:
         """Real photonic bands of an eps1/eps2 stack (fraction 0.5, period = period_thickness) along
         `path` ((steps, 2) points in units of 2 pi / period), via engine.bands1D (bands1D.m or its
         Python port; backend as params['backend']). Returns {'energy' (steps, 3N) [eV], 'pbn' (0-based)}."""
-        cell = {'Lx': self.period_thickness * 1e-9, 'Lz': self.period_thickness * 1e-9}
+        cell = {'Lx': self.period_thickness * NM, 'Lz': self.period_thickness * NM}
         return engine.bands1D(eps1, eps2, cell, P, Q, path, backend=backend)
 
     def _literal_band_layers(self):
@@ -727,7 +727,7 @@ class Multilayer:
         kx = np.atleast_1d(np.asarray(kx, dtype=float))
         Q = int(params.get('Q', 20))
         method = params.get('method', 'corrected')
-        Lz = self.period_thickness * 1e-9          # m, for the literal engine call
+        Lz = self.period_thickness * NM           # m, for the literal engine call
         materials_data = prepare_epsilon(self.layers_config['materials'], energy)
         out = {'energy': energy, 'kx': kx, 'Lz': self.period_thickness, 'method': method}
         if method == 'literal':

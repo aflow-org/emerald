@@ -19,7 +19,7 @@ from .lookup_epsilon import lookup_epsilon
 from .precompute_indices import precompute_indices
 from .splitMatrix4 import splitMatrix4
 from .star2 import star2
-from ..constants import EV_TO_K0
+from ..constants import EV_TO_K0, NM
 
 CONV = EV_TO_K0             # eV -> 1/m, same digits hard-coded in the MATLAB engine
 
@@ -60,7 +60,7 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
     kpar = float(np.asarray(kpar).reshape(-1)[0])
     halfnpw = int(halfnpw)
 
-    # ------------------------------------------------------------------ geometry
+    # ========== geometry ==========
     stack = list(top_layers) + list(interior_layers) * int(periods) + list(bottom_layers)
     nLay = len(stack)
     tnm = np.array([float(s['thickness']) for s in stack])
@@ -69,11 +69,11 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
     keyB = [str(s.get('epsB', '')) for s in stack]
     exA, ezA, exB, ezB = lookup_epsilon(materials, keyA, keyB, 0)
 
-    thick = np.concatenate([[extL], tnm, [extL]]) * 1e-9      # region thicknesses [m]
+    thick = np.concatenate([[extL], tnm, [extL]]) * NM       # region thicknesses [m]
     nReg = nLay + 2
     k0 = energy * CONV
 
-    # ------------------------------------------------------- Floquet harmonics
+    # ========== Floquet harmonics ==========
     Cp, _, _, _, G, _, _ = precompute_indices(halfnpw, 0, Lambda, Lambda, kpar, k0)
     Kx = kpar - G[:, 0]
     Kn = np.diag(Kx / k0)
@@ -81,7 +81,7 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
     Id = np.eye(nh)
     p0 = halfnpw                                               # 0-based specular order
 
-    # ------------------------------------------------- eigenmodes of each region
+    # ========== eigenmodes of each region ==========
     modes = [None] * nReg
     modes[0] = regionModes(isTM, eps_inc, eps_inc, eps_inc, eps_inc, 0, Cp, halfnpw, Kn, Id)
     modes[-1] = regionModes(isTM, eps_exit, eps_exit, eps_exit, eps_exit, 0, Cp, halfnpw, Kn, Id)
@@ -89,7 +89,7 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
         modes[i + 1] = regionModes(isTM, exA[i], ezA[i], exB[i], ezB[i], fillB[i], Cp,
                                    halfnpw, Kn, Id)
 
-    # ------------------------------- elementary S-matrices: slab, interface, ...
+    # ========== elementary S-matrices: slab, interface, ... ==========
     nEl = 2 * nReg - 1
     el = [None] * nEl
     for r in range(nReg):
@@ -108,20 +108,20 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
     for k in range(nEl - 1, -1, -1):
         right[k] = star2(el[k], right[k + 1])
 
-    # ------------------------------------------------------------- excitation
+    # ========== excitation ==========
     amp = _msqrt(eps_inc) if isTM else 1.0
     src = np.zeros(nh, dtype=complex)
     src[p0] = amp * np.exp(-1j * modes[0]['beta'][p0] * k0 * thick[0])
     incFlux = np.real(modes[0]['Psi'][p0, p0]) * abs(amp) ** 2
 
-    # ------------------------------------------- mode amplitudes in every region
+    # ========== mode amplitudes in every region ==========
     fwd = np.zeros((nh, nReg), dtype=complex)
     bwd = np.zeros((nh, nReg), dtype=complex)
     for r in range(nReg):
         fwd[:, r], _ = portWaves(left[2 * r], right[2 * r], src, Id)
         _, bwd[:, r] = portWaves(left[2 * r + 1], right[2 * r + 1], src, Id)
 
-    # ---------------------------------------------------------- field sampling
+    # ========== field sampling ==========
     nzReg = _mround(nzTot * thick / np.sum(thick)).astype(int)
     nzAll = int(np.sum(nzReg))
     nx = int(nx)
@@ -162,7 +162,7 @@ def stackFieldsCore(pol, Lambda, periods, materials, top_layers, interior_layers
     return x[None, :], z[None, :], U, V, W, Sz[None, :], er
 
 
-# =========================================================================
+# ========== local functions (as in stackFieldsCore.m) ==========
 def regionModes(isTM, exA, ezA, exB, ezB, f, Cp, h, Kn, Id):
     """Eigenmodes of one region: dict Phi, Psi, beta, Wop.
     U = Phi*(e+ a + e- b), V-like = Psi*(e+ a - e- b)."""
