@@ -97,18 +97,3 @@ def stackFieldsTE(Lambda, periods, materials, top_layers, interior_layers, botto
     return _fields('stackFieldsTE', Lambda, periods, materials, top_layers, interior_layers,
                    bottom_layers, energy, kpar, eps_inc, eps_exit, halfnpw, nx, nzTot, extL,
                    backend)
-
-
-# ========== bands ==========
-def bands2D_main(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q, backend=None):
-    """[atl, field, G]: literal port of the former bands2D_main.m (enginepy.bands2D_main)."""
-    get_backend(backend)
-    from .enginepy.bands2D_main import bands2D_main as py
-    return list(py(energy, kx, epsilon_data, layers, fillingFactor, Lx, Lz, P, Q))
-
-
-def bands1D(eps1, eps2, unit_cell, P, Q, relativePath, backend=None):
-    """res dict {'energy', 'pbn' (0-based)}: port of the former bands1D.m (enginepy.bands1D)."""
-    get_backend(backend)
-    from .enginepy.bands1D import bands1D as py
-    return py(eps1, eps2, unit_cell, P, Q, relativePath)
