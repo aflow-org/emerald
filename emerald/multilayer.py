@@ -48,7 +48,8 @@ def half_spaces(params):
 
 def _band_zeros(f, energy):
     """Zeros of f(energy) (sorted): sign changes by linear interpolation, plus the pairs of zeros between two grid
-    points where f only touches or barely crosses zero (degenerate bands), from a parabola through three points."""
+    points where f touches zero, or misses it by less than the grid step (degenerate bands), from a parabola
+    through three points."""
     j = np.flatnonzero(np.sign(f[1:]) != np.sign(f[:-1]))
     zeros = list(energy[j] - f[j] * (energy[j + 1] - energy[j]) / (f[j + 1] - f[j]))
     a, b, c = np.abs(f[:-2]), np.abs(f[1:-1]), np.abs(f[2:])
@@ -56,10 +57,12 @@ def _band_zeros(f, energy):
     for k in np.flatnonzero(same & (b <= a) & (b < c)) + 1:
         p = np.polyfit(energy[k - 1:k + 2] - energy[k], f[k - 1:k + 2], 2)
         vertex = p[2] - p[1] ** 2 / (4 * p[0])
-        if vertex * np.sign(f[k]) <= 1e-12 * max(1.0, abs(p[2])):
-            x = -p[1] / (2 * p[0])
-            w = np.sqrt(max(-vertex / p[0], 0.0))
+        x = -p[1] / (2 * p[0])
+        if vertex * np.sign(f[k]) <= 0:                                   # two zeros between grid points
+            w = np.sqrt(-vertex / p[0])
             zeros += [energy[k] + x - w, energy[k] + x + w]
+        elif np.sqrt(vertex / p[0]) < energy[k + 1] - energy[k]:         # touching within the grid step
+            zeros += [energy[k] + x, energy[k] + x]
     return np.sort(zeros)
 
 
@@ -289,13 +292,11 @@ class Multilayer:
         energy = np.array(energy).astype(float)
         eps_inc, eps_exit = half_spaces(params)
 
-        # kpar per energy point (this used to be computed inside RTAen.m): fixed angle unless
-        # a fixed kx was requested instead. theta is the angle in the incidence medium.
+        # kpar per energy point: fixed angle (in the incidence medium) unless a fixed kx was requested.
         k0 = energy * conversion_factor
         kpar = kpar_from_angle(k0, eps_inc, theta) if kx == 0 else np.full(len(energy), float(kx))
 
-        # Resolve every material's epsilon onto the requested energy grid, then hand the
-        # whole layer stack off to the MATLAB engine for the actual RTA computation.
+        # Every material's epsilon on the requested energy grid.
         materials_data = prepare_epsilon(self.layers_config['materials'], energy)
         interior_layers = self.interior_layers
         if emt:
@@ -303,14 +304,9 @@ class Multilayer:
             emt_key, emt_material, interior_layers = self.emt(energy)
             materials_data[emt_key] = emt_material
 
-        # Call the MATLAB engine to compute RTA for the given energy grid.
-        # nargout=6 additionally pulls SGlobal and rAll -- the latter carries
-        # the full complex per-order reflection field (rx, ry, rz) for every
-        # polarization state that was actually solved (see resolve_polarization()
-        # in RTA.m). This is where the complex specular r_TE/r_TM coefficients
-        # (rs / rp of the result, engine convention: see engine.to_fresnel_convention) come from.
-        # engine.RTA runs emerald/enginepy (the MATLAB engine was removed on 2026-12-03); params['n_jobs']
-        # sets the worker processes of the Python engine.
+        # RTA with the Python engine (params['n_jobs'] worker processes). rAll carries the complex reflection
+        # of every order (rx, ry, rz) for each solved polarization: the specular r_TE / r_TM (rs / rp of the
+        # result, engine convention: see engine.to_fresnel_convention) come from it.
         [R, T, A2, signs, SGlobal, rAll] = engine.RTA(Lambda, float(self.periods), materials_data, self.top_layers,
                                        interior_layers, self.bottom_layers, energy, kpar,
                                        eps_inc, eps_exit, float(params['halfnpw']),
@@ -417,26 +413,17 @@ class Multilayer:
         return res
 
     def ellipsometry(self, energy=None, energy_index=None, params=None, theta=0, kx=0):
-        """Compute the ellipsometric angles (Psi, Delta), the complex reflectance
-        ratio rho=rp/rs, and the pseudo-dielectric function  a spectroscopic
-        ellipsometer would measure on this stack vs. energy, at fixed angle of
-        incidence (or kx) -- for direct comparison against experimental
-        ellipsometry data (e.g. to validate/fit a material's dielectric function).
-        Only valid for a laterally homogeneous (non-grating) stack. Convention: exp(-i w t), as the stored
-        materials (Im eps > 0 = loss): rho = r_p / r_s with r_p = (eps2 kz1 - eps1 kz2)/(eps2 kz1 + eps1 kz2),
-        Delta = arg(rho) (e.g. -67.5 deg for eps = 4 + 1i at 65 deg), <eps> with eps2 > 0 for absorbing samples.
-        The angle is in the incidence medium eps_in (the ambient of the two-phase inversion).
+        """Ellipsometry of the stack vs. energy at a fixed angle theta (or kx), measured in the ambient eps_in;
+        laterally homogeneous stacks only. rho = r_p / r_s = tan(Psi) e^{i Delta} with the Fresnel coefficients in
+        the exp(-i w t) convention (Im eps > 0 = loss), and the pseudo-dielectric function <eps> of the two-phase
+        inversion (eps2 > 0 for an absorbing sample).
 
-        params['thickness_spread'] (relative standard deviation sigma, default 0): non-uniformity of the stack
-        thickness over the light spot. All layer thicknesses are scaled by (1 + delta), delta ~ N(0, sigma), and the
-        reflected intensities |rp|^2, |rs|^2, rp rs* are averaged over delta (params['spread_nodes'] points within
-        +-3.5 sigma, default 201): tan Psi = sqrt(<|rp|^2> / <|rs|^2>), Delta = arg <rp rs*>. This damps the
-        interference fringes of thick transparent stacks, as in a measurement, and depolarizes the reflected light.
+        params['thickness_spread'] = sigma (default 0): Gaussian spread of the stack thickness over the light spot;
+        |r_p|^2, |r_s|^2 and r_p r_s* are averaged over it (params['spread_nodes'] points, default 201), which damps
+        the fringes of thick transparent stacks and depolarizes the reflected light.
 
-        Returns a dict: 'Psi_deg', 'Delta_deg', 'rho' (complex), 'eps1', 'eps2'
-        (real/imag parts of the pseudo-dielectric function), 'eps_pseudo'
-        (complex), 'polarization_degree' (of the reflected light, 1 without thickness spread),
-        'rp', 'rs' (Fresnel coefficients of the nominal stack), 'theta0_deg', 'energy'.
+        Returns a dict: 'Psi_deg', 'Delta_deg', 'rho', 'eps1', 'eps2', 'eps_pseudo', 'polarization_degree' (1 without
+        spread), 'rp', 'rs' (nominal stack), 'theta0_deg', 'energy'.
         """
         if params is None:
             params = {}

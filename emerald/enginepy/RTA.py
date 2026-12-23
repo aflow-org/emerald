@@ -35,29 +35,13 @@ def RTA(Lambda, periods, materials, top_layers, interior_layers, bottom_layers,
         method='fast'):
     """[R, T, A, signs, SGlobal, rAll] as returned by RTA.m.
 
-    Inputs as for the MATLAB engine: materials resolved on the
-    energy grid (prepare_epsilon), layer lists of dicts {'epsA', 'epsB', 'thickness' [nm],
-    'type', 'fg'}, energy [eV] and kpar [1/m] arrays of the same length.
-    eps_inc: incidence half space (next to the top layers, "R" port); eps_exit: exit half space
-    ("T" port).
-
-    Output shapes follow MATLAB: R, T (Nw, 1); A (Nw, max(N, 1)); signs (1, Nw);
-    SGlobal: global S-matrix of the LAST energy point (4Nh x 4Nh); rAll: dict with
-    rx, ry, rz (Nw, Nh, Npol), the trailing singleton dropped when Npol == 1, and
-    kx (Nw, Nh).
-
-    R and T are normalized by the incident power flux (see _incident_flux); for an
-    evanescent incident wave (kpar > k0*sqrt(eps_inc)) they are NaN.
-
-    n_jobs (Python only): number of worker processes over energy points (1 = serial,
-    -1 = all cores). Results are identical and in the same order.
-    eps_reg (Python only): artificial loss added to the layer permittivities, not to the half
-    spaces eps_inc / eps_exit (MATLAB: fixed 1e-3);
-    0 is meant for lossless test cases.
-    method (Python only): 'fast' (vectorized over points, closed form for homogeneous layers,
-    period doubling: enginepy/fast.py) or 'literal' (line-by-line port of RTA.m, kept as the
-    reference implementation). They agree to round-off. SGlobal differs between the two by a
-    change of eigenvector basis (the fast path uses W = I).
+    materials on the energy grid (prepare_epsilon); layers: lists of dicts {'epsA', 'epsB', 'thickness' [nm],
+    'type', 'fg'}; energy [eV] and kpar [1/m] of the same length; eps_inc / eps_exit: incidence / exit half spaces.
+    Shapes as in MATLAB: R, T (Nw, 1); A (Nw, max(N, 1)); signs (1, Nw); SGlobal (4Nh x 4Nh) of the last point;
+    rAll: rx, ry, rz (Nw, Nh[, Npol]), kx (Nw, Nh). R and T are normalized by the incident flux (NaN if evanescent).
+    n_jobs: worker processes (-1 = all cores). eps_reg: loss added to the layers, not to the half spaces
+    (0 for lossless tests). method: 'fast' (default, enginepy/fast.py) or 'literal' (line-by-line port of RTA.m);
+    they agree to round-off (SGlobal up to a change of eigenvector basis).
     """
     if pol is None or (isinstance(pol, str) and pol == ''):
         pol = 'TM'
