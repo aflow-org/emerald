@@ -241,17 +241,18 @@ Returns a dictionary with `x`, `z`, `Hy`, `Ex`, `Ez`, `Sz`, `layers` (thicknesse
 
 #### `bands2D(energy, kx, params=None)`
 
-Computes the **complex band structure** k_z(E, kx) of the periodic cell (interior layers) by plane waves.
-`params`: `Q` (harmonics -Q..Q, default 20), `pol` (`'TM'`/`'TE'`), `method` (`'corrected'`, default: Python
-solver for any number of uniaxial layers, TM and TE separated; `'literal'`: the original `bands2D_main.m`
-behaviour, with `P`, `Lambda`, `f`), `field`, `n_jobs`. Returns a dict with `kz`
+Computes the **complex band structure** k_z(E, kx) of the periodic cell (interior layers, homogeneous uniaxial
+layers) by plane waves: TM and TE solved separately, forward Bloch mode in the first Brillouin zone.
+`params`: `Q` (harmonics -Q..Q, default 20), `pol` (`'TM'`/`'TE'`), `field`, `n_jobs`. Returns a dict with `kz`
 (Nk × Nw, 1/m), `kz_norm` = k_z/(2π/Lz), `atl` (Nw × Nk, energy along rows, as in the tutorial plots), `energy`, `kx`,
-`Lz` (nm), and optionally `field` (H_y or E_y harmonics). `bands2Dz` is kept as an alias of the literal method
-returning `(atl, field, G)`.
+`Lz` (nm), and optionally `field` (H_y or E_y harmonics).
 
-Related methods:
+#### `bands1D(path, energy, pol='TM')`
 
-- `bands1D(P, Q, path, eps1, eps2, backend=None)`: real bands along a path in *k*-space.
+Computes the **real bands** E(k) of the periodic cell along `path`, a list of points (k_x, k_z) in units of
+2π/Lz (Lz = period of the cell), exactly from the transfer matrix of the cell: the band energies are the zeros of
+cos(k_zB Lz) − cos(k_z Lz) on the `energy` grid (real parts of the permittivities). Returns a dict with `energy`
+(steps × Nbands, eV, NaN where a band has no zero in the grid), `s` (path length) and `path`.
 
 
 ### 4.3 Auxiliary methods

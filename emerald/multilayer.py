@@ -46,6 +46,23 @@ def half_spaces(params):
             float(get_alias(params, 'eps_out', 'eps_exit', default=1)))
 
 
+def _band_zeros(f, energy):
+    """Zeros of f(energy) (sorted): sign changes by linear interpolation, plus the pairs of zeros between two grid
+    points where f only touches or barely crosses zero (degenerate bands), from a parabola through three points."""
+    j = np.flatnonzero(np.sign(f[1:]) != np.sign(f[:-1]))
+    zeros = list(energy[j] - f[j] * (energy[j + 1] - energy[j]) / (f[j + 1] - f[j]))
+    a, b, c = np.abs(f[:-2]), np.abs(f[1:-1]), np.abs(f[2:])
+    same = (np.sign(f[:-2]) == np.sign(f[1:-1])) & (np.sign(f[2:]) == np.sign(f[1:-1]))
+    for k in np.flatnonzero(same & (b <= a) & (b < c)) + 1:
+        p = np.polyfit(energy[k - 1:k + 2] - energy[k], f[k - 1:k + 2], 2)
+        vertex = p[2] - p[1] ** 2 / (4 * p[0])
+        if vertex * np.sign(f[k]) <= 1e-12 * max(1.0, abs(p[2])):
+            x = -p[1] / (2 * p[0])
+            w = np.sqrt(max(-vertex / p[0], 0.0))
+            zeros += [energy[k] + x - w, energy[k] + x + w]
+    return np.sort(zeros)
+
+
 class Multilayer:
     # noinspection PyTypeChecker
     def __init__(self, filepath, structure_name=None, parameters=None):
@@ -695,73 +712,71 @@ class Multilayer:
         for el in self.interior_layers:
             el['thickness'] = d
 
-    def bands1D(self, P, Q, path, eps1, eps2, backend=None):
-        """Real photonic bands of an eps1/eps2 stack (fraction 0.5, period = period_thickness) along
-        `path` ((steps, 2) points in units of 2 pi / period), via engine.bands1D (bands1D.m or its
-        Python port; backend as params['backend']). Returns {'energy' (steps, 3N) [eV], 'pbn' (0-based)}."""
-        cell = {'Lx': self.period_thickness * NM, 'Lz': self.period_thickness * NM}
-        return engine.bands1D(eps1, eps2, cell, P, Q, path, backend=backend)
-
-    def _literal_band_layers(self):
-        """interior_layers for bands2D_main.m, which reads epsB of each layer: '' -> epsA."""
-        return [dict(el, epsB=el['epsB'] or el['epsA']) for el in self.interior_layers]
-
-    def bands2D(self, energy, kx, params=None):
-        """Complex band structure k_z(E, kx) of the periodic cell (interior_layers) of the stack.
-
-        params:
-          Q (default 20)      harmonics -Q..Q along z
-          pol ('TM')          'TM'/'p' or 'TE'/'s' (method 'corrected')
-          method              'corrected' (default): enginepy.bands.bloch_bands, any number of homogeneous
-                              uniaxial layers, TM/TE separated, Li factorization, k0 = E * EV_TO_K0;
-                              'literal': bands2D_main.m behaviour (MATLAB or its Python port, params['backend']):
-                              first two layers only (eps_z, isotropic), P, Lambda (lateral period Lx [m]), f
-          field (False)       also return the H_y (TM) / E_y (TE) harmonics of the mode
-          n_jobs (1)          worker processes (method 'corrected')
-        Returns a dict: kz (Nk, Nw) [1/m] (corrected only), kz_norm (Nk, Nw) = k_z / (2 pi / Lz),
-        atl (Nw, Nk) = kz_norm.T (layout of bands2D_main / bandplot.py), energy, kx, Lz [nm], method,
-        [field], and for 'literal' G (N, 2).
-        """
-        params = {} if params is None else dict(params)
-        energy = np.atleast_1d(np.asarray(energy, dtype=float))
-        kx = np.atleast_1d(np.asarray(kx, dtype=float))
-        Q = int(params.get('Q', 20))
-        method = params.get('method', 'corrected')
-        Lz = self.period_thickness * NM           # m, for the literal engine call
+    def _cell(self, energy):
+        """eps_x, eps_z (lists of (Nw,) arrays) and thicknesses [nm] of the periodic cell (interior_layers),
+        homogeneous (uniaxial) layers only."""
         materials_data = prepare_epsilon(self.layers_config['materials'], energy)
-        out = {'energy': energy, 'kx': kx, 'Lz': self.period_thickness, 'method': method}
-        if method == 'literal':
-            atl, field, G = engine.bands2D_main(energy, kx, materials_data, self._literal_band_layers(),
-                                                float(params.get('f', 0.5)),
-                                                float(params.get('Lambda', self.Lambda)), Lz,
-                                                int(params.get('P', 0)), Q, backend=params.get('backend'))
-            atl = np.asarray(atl).reshape(energy.size, kx.size)
-            out.update(atl=atl, kz_norm=atl.T, G=np.asarray(G))
-            if params.get('field', False):
-                out['field'] = np.asarray(field).reshape(energy.size, kx.size, -1)
-            return out
-        if method != 'corrected':
-            raise ValueError("params['method'] must be 'corrected' or 'literal'")
         eps_x, eps_z, thick = [], [], []
         for el in self.interior_layers:
             if el.get('epsB') or el.get('fg', 1) != 1:
-                raise ValueError('bands2D: grating layers in the periodic cell are not supported '
-                                 "(use params['method'] = 'literal')")
+                raise ValueError('band structures: grating layers in the periodic cell are not supported')
             m = materials_data[el['epsA']]
             eps_x.append(np.broadcast_to(np.asarray(m['epsx'], dtype=complex), energy.shape))
             eps_z.append(np.broadcast_to(np.asarray(m['epsz'], dtype=complex), energy.shape))
             thick.append(float(el['thickness']))
+        return eps_x, eps_z, thick
+
+    def bands1D(self, path, energy, pol='TM'):
+        """Real photonic bands E(k) of the periodic cell (interior_layers) along `path`, (steps, 2) points
+        (kx, kz) in units of 2 pi / Lz (Lz = period_thickness). Exact, from the transfer matrix of the cell
+        (bloch.bloch_half_trace with Re eps): the band energies at each point are the zeros in `energy` [eV] of
+        cos(k_zB Lz) - cos(kz Lz), by linear interpolation; the j-th zero is band j. pol: 'TM'/'p' or 'TE'/'s'.
+        Returns {'energy' (steps, Nbands) [eV] (NaN where a band has no zero in the grid), 's' (steps,) path
+        length in units of 2 pi / Lz, 'path'}."""
+        from .bloch import bloch_half_trace
+        energy = np.atleast_1d(np.asarray(energy, dtype=float))
+        path = np.atleast_2d(np.asarray(path, dtype=float))
+        eps_x, eps_z, thick = self._cell(energy)
+        Lz = self.period_thickness * NM
+        p = {'TM': 'p', 'p': 'p', 'TE': 's', 's': 's'}[pol]
+        ht = np.real(bloch_half_trace([e.real for e in eps_x], [e.real for e in eps_z], thick, energy,
+                                      path[:, 0] * 2 * np.pi / Lz, p))
+        f = ht - np.cos(2 * np.pi * path[:, 1])[:, None]
+        roots = []
+        for i in range(len(path)):
+            r = _band_zeros(f[i], energy)
+            if not path[i].any():                  # Gamma: the first band starts at E = 0
+                r = np.r_[0.0, r]
+            roots.append(r)
+        bands = np.full((len(path), max(len(r) for r in roots)), np.nan)
+        for i, r in enumerate(roots):
+            bands[i, :len(r)] = r
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+        return {'energy': bands, 's': s, 'path': path}
+
+    def bands2D(self, energy, kx, params=None):
+        """Complex band structure k_z(E, kx) of the periodic cell (interior_layers) of the stack by plane waves
+        (enginepy.bands.bloch_bands): any number of homogeneous uniaxial layers, TM and TE separated, Li
+        factorization, forward Bloch mode in the first Brillouin zone.
+
+        params:
+          Q (default 20)      harmonics -Q..Q along z
+          pol ('TM')          'TM'/'p' or 'TE'/'s'
+          field (False)       also return the H_y (TM) / E_y (TE) harmonics of the mode
+          n_jobs (1)          worker processes
+        Returns a dict: kz (Nk, Nw) [1/m], kz_norm (Nk, Nw) = k_z / (2 pi / Lz), atl (Nw, Nk) = kz_norm.T,
+        Gz, energy, kx, Lz [nm], [field].
+        """
+        params = {} if params is None else dict(params)
+        energy = np.atleast_1d(np.asarray(energy, dtype=float))
+        kx = np.atleast_1d(np.asarray(kx, dtype=float))
+        if params.get('method', 'corrected') != 'corrected':
+            raise ValueError("bands2D: the 'literal' method (port of bands2D_main.m) was removed")
         from .enginepy.bands import bloch_bands
-        r = bloch_bands(energy, kx, eps_x, eps_z, thick, Q, params.get('pol', 'TM'),
+        r = bloch_bands(energy, kx, *self._cell(energy), int(params.get('Q', 20)), params.get('pol', 'TM'),
                         field=params.get('field', False), n_jobs=params.get('n_jobs', 1))
-        out.update(kz=r['kz'], kz_norm=r['kz_norm'], atl=r['kz_norm'].T, Gz=r['Gz'])
+        out = {'energy': energy, 'kx': kx, 'Lz': self.period_thickness,
+               'kz': r['kz'], 'kz_norm': r['kz_norm'], 'atl': r['kz_norm'].T, 'Gz': r['Gz']}
         if 'field' in r:
             out['field'] = r['field']
         return out
-
-    def bands2Dz(self, energy, kx, params=None, only_save=False, file=None):
-        """Former entry point of the literal band code (it called the missing bands2Dbis.m):
-        now bands2D with method 'literal'. Returns (atl, field, G) as bands2D_main."""
-        params = dict(params or {}, method='literal', field=True)
-        r = self.bands2D(energy, kx, params)
-        return r['atl'], r['field'], r['G']

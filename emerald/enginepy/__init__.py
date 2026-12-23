@@ -1,5 +1,5 @@
 """Pure Python/NumPy port of the EMERALD MATLAB engine (RTA / SpecularAmplitudes chain,
-the stackFields* field solver and the band code; bands.py is the corrected band solver).
+the stackFields* field solver) and the band solver (bands.py).
 
 One function per MATLAB file, same names and argument order.
 Literal translation of the current MATLAB behaviour, including its known issues;
@@ -23,17 +23,10 @@ from .grid import rta_grid
 from .stackFieldsCore import stackFieldsCore
 from .stackFieldsTM import stackFieldsTM
 from .stackFieldsTE import stackFieldsTE
-from .matD import matD
-from .sort_vector import sort_vector
-from .get_epsilon import get_epsilon
-from .fourier1D import fourier1D
-from .bands2D_main import bands2D_main
-from .bands1D import bands1D
 from .bands import bloch_bands
 
 __all__ = ['getG', 'getf', 'joinMatrix4', 'splitMatrix4', 'star2', 'layerMatrix',
            'precompute_indices', 'fourier1D_multi', 'get_epsconv', 'lookup_epsilon',
            'boundarySMatrix', 'SMatrix', 'RTA', 'resolve_polarization',
            'SpecularAmplitudes', 'rta_grid', 'stackFieldsCore', 'stackFieldsTM',
-           'stackFieldsTE', 'matD', 'sort_vector', 'get_epsilon', 'fourier1D', 'bands2D_main',
-           'bands1D', 'bloch_bands']
+           'stackFieldsTE', 'bloch_bands']
