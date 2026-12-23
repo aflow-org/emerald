@@ -309,20 +309,9 @@ def _interp_complex(energy_source, values_source, energy_target):
 
 
 def prepare_epsilon(materials, energy):
-    """Resolve a materials dict (as produced by `load_structure_layers`) into one where every
-    material's epsx/epsz are evaluated on the same `energy` grid, ready to be handed to the
-    MATLAB engine.
-
-    This merges two jobs that used to be separate:
-    - fetching database-sourced materials (refractiveindex.info, identified by 'shelf'/'book'/'page')
-      at the requested energies, including the valid-range check (previously done inside
-      `get_epsilon_from_db`);
-    - interpolating already-tabulated materials (from csv/.dat files) from their own native
-      energy grid onto the requested one.
-
-    Non-dispersive (constant, type 2) materials are simply broadcast across the grid.
-    Every entry in the returned dict has 'energy' equal to the input energy array,
-    and 'epsx'/'epsz' arrays of that same length, so all materials line up index-for-index.
+    """Materials dict -> every material's epsx/epsz on the same `energy` grid: database materials (shelf/book/page)
+    and refractiveindex.info files are checked against their valid range, tabulated ones (csv, .dat) are
+    interpolated, constant ones broadcast. Every entry has 'energy' = the input grid.
     """
     energy_target = np.asarray(energy, dtype=float).flatten()
     n_energy = len(energy_target)
